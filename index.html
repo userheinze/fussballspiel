@@ -41,6 +41,14 @@
 <div id="bubble" hidden></div>
 <div id="toast"></div>
 <div id="boot"><div><div class="logo"><span>BOLZ</span><span>WERK</span></div><div class="bar"><i></i></div><p>Schuhe zubinden …</p></div></div>
+<script>
+(function () { // Ladefehler sichtbar machen statt endlos zu warten
+  var say = function (t) { var p = document.querySelector('#boot p'); if (p) p.textContent = t; };
+  var ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { ok = false; }
+  if (!ok) say('Dieser Browser kann gerade kein 3D (WebGL 2). Schalte in den Browser-Einstellungen die Hardwarebeschleunigung an oder nimm Chrome oder Edge.');
+  window.addEventListener('error', function (e) { if (document.getElementById('boot') && ok) say('Beim Laden ging etwas schief: ' + (e.message || 'eine Datei fehlt') + '. Lade die Seite neu.'); }, true);
+})();
+</script>
 <noscript>BOLZWERK braucht JavaScript.</noscript>
 <script src="vendor/peerjs.min.js"></script>
 <script type="module" src="js/main.js"></script>
