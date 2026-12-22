@@ -7,6 +7,7 @@ Straßenfußball im Browser, allein gegen Bots oder mit Freunden über einen Lin
 ## Was drin ist
 
 - Zehn Figuren mit eigenen Werten (Tempo, Schuss, Technik, Passen, Abwehr, Kraft, Halten) und je einer Eigenheit
+- Vier geheime Figuren, die nur auf ihren Namen hören, mit eigenen besonderen Skins
 - Drei Plätze: Dachkante, Hinterhof, Freibad
 - Tackling, Grätschen, Rempler, Tricks, Volleys, Fallrückzieher, Effet, Bandenspiel, Torwart
 - Sechs Modi, darunter Superkräfte, Chaos und Bombenball

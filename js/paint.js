@@ -97,10 +97,27 @@ export function floorMat(map, o = {}) {
   });
 }
 // ---------- Figuren ----------
-export function figMat(map, mask) {
+// Bewegte Stoffe der besonderen Skins. K: Art, P: Punkt in Ruhelage, m: Stoffanteil, l: Helligkeit der gemalten Vorlage
+const STOFF = `uniform float uArt,uVoll,uFarbe; varying vec3 vP;
+float hs1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+vec3 reg(float t){ return .5+.5*cos(6.283*(t+vec3(0.,.33,.67))); }
+vec3 stoff(vec3 c,vec3 tx,vec3 N,vec3 V,vec3 lit,float m){ float l=dot(tx,vec3(.34,.5,.16)),k=smoothstep(.076,.100,l),t=uTime; float mk=clamp(uVoll>.5?1.:m,0.,1.); if(mk<.01) return c; vec3 o=c; float nv=max(0.,dot(N,V)); vec3 R=reflect(-V,N); vec2 q=vP.xy+vec2(vP.z*.6,0.);
+  if(uArt<1.5){ vec3 h=reg(nv*1.1+vP.y*.9+t*.12); float s=smoothstep(.35,.5,abs(fract(vP.y*34.-t*1.4)-.5)); o=lit*(h*1.1+.25)+h*h*(.35+.55*s)*(1.-nv*.35); o+=vec3(1.)*smoothstep(.93,.99,hs1(floor(vP.xy*42.)+floor(t*5.)))*.9; }
+  else if(uArt<2.5){ float n=brush(q*vec2(.75,.42)+vec2(0.,-t*.018))*1.7+brush(q*vec2(1.9,1.1)+.3)*.75; float cr=1.-smoothstep(.0,.11,abs(n)); float pu=.75+.25*sin(t*3.+vP.y*9.); o=lit*vec3(.055,.022,.026)+vec3(2.6,.55,.06)*cr*pu+vec3(2.8,1.7,.4)*smoothstep(.62,1.,cr)*pu; }
+  else if(uArt<3.5){ vec2 u=vP.xy*1.3+V.xy*.35; float a=brush(u*.9+t*.006)+.5,b=brush(u*1.7-t*.01)+.5; o=vec3(.012,.006,.05)+vec3(.55,.06,.62)*smoothstep(.45,.80,a)*.55+vec3(.03,.28,.75)*smoothstep(.45,.80,b)*.5; vec2 g=vP.xy*46.+floor(V.xy*0.),i=floor(g); float r=hs1(i); float d=length(fract(g)-.5); o+=vec3(1.7,1.6,2.)*step(.90,r)*smoothstep(.42,.05,d)*(.45+.55*sin(t*3.+r*60.)); o+=lit*vec3(.05,.03,.10); }
+  else if(uArt<4.5){ float f=brush(q*.8)+brush(q*2.2)*.6; vec3 ic=mix(vec3(.10,.38,.72),vec3(.72,.95,1.),smoothstep(-.25,.30,f+nv*.25-.1)); o=ic*(dot(lit,vec3(.4))*1.1+.28); o+=vec3(.8,.97,1.)*pow(1.-nv,2.2)*.85; o+=vec3(1.4)*smoothstep(.75,.95,R.y*.6+R.x*.5+f); o+=vec3(1.6)*step(.965,hs1(floor(vP.xy*60.)+floor(t*3.)))*.8; }
+  else if(uArt<5.5){ float y=abs(fract(vP.y*9.+.18*sin(vP.x*9.))-.5),x=abs(fract((vP.x+vP.z*.4)*7.5)-.5); float ln=max(1.-smoothstep(.02,.055,y),(1.-smoothstep(.02,.05,x))*step(.5,hs1(floor(vP.yy*9.)))); float run=smoothstep(.55,1.,sin(vP.y*7.-t*5.)*.5+.5); o=lit*vec3(.035,.03,.07)+mix(vec3(.10,1.2,1.9),vec3(2.1,.12,1.3),smoothstep(.75,1.25,vP.y))*ln*(.55+1.3*run); }
+  else if(uArt<6.5){ float g=R.y*.6+R.x*.45+brush(q*2.4)*.7; vec3 au=mix(vec3(.20,.065,.008),vec3(1.,.62,.13),smoothstep(-.55,.45,g)); o=au*(.45+dot(lit,vec3(.5)))*mix(.35,1.25,smoothstep(.05,.7,l)); o+=vec3(1.5,1.15,.5)*smoothstep(.62,.92,g)*.95; o+=vec3(1.6,1.3,.7)*step(.975,hs1(floor(vP.xy*55.)+floor(t*2.5)))*.9; }
+  else if(uArt<7.5){ float n=brush(vec2(q.x*1.6,q.y*1.0-t*.10))+brush(vec2(q.x*3.4,q.y*2.2-t*.19))*.7; o=lit*vec3(.10,.05,.17)+vec3(.012,.004,.03)+vec3(.62,.16,1.5)*smoothstep(.02,.38,n)*(.35+.65*smoothstep(1.35,.7,vP.y)); o+=vec3(.6,.25,1.5)*pow(1.-nv,3.)*.8; }
+  else if(uArt<8.5){ float s=fract((vP.x*.9+vP.y)*7.-t*.35),e=smoothstep(.0,.05,s)*(1.-smoothstep(.5,.55,s)); vec3 a=uFarbe>.5?vec3(.02,.42,.30):vec3(.85,.03,.20),b=uFarbe>.5?vec3(1.,.62,.06):vec3(1.,.86,.55); o=lit*mix(b,a,e)*mix(.45,1.15,smoothstep(.04,.4,l)); o+=vec3(1.7,1.4,.8)*step(.968,hs1(floor(vP.xy*48.)+floor(t*4.)))*.8; }
+  else if(uArt<9.5){ float n1=brush(q*vec2(.62,.30)+vec2(floor(t*9.)*.137,-t*.05)),n2=brush(q*vec2(1.7,1.0)+vec2(-floor(t*9.)*.091,t*.07)); float a=1.-smoothstep(.0,.040,abs(n1+n2*.45)); float fl=step(.35,fract(sin(floor(t*13.))*91.7)); o=lit*vec3(.05,.08,.20)+vec3(.02,.05,.16)+vec3(.35,1.5,2.4)*a*(.35+fl)+vec3(2.)*smoothstep(.7,1.,a)*fl; }
+  else { float b=step(.5,fract(vP.y*5.5+.2)),r=smoothstep(.02,.06,abs(fract(vP.y*5.5+.2)-.5)); vec3 w=mix(vec3(.80,.85,.92),vec3(.95,.22,.05),b*step(abs(vP.x),.14)); float g=R.y*.6+R.x*.5; o=lit*w*mix(.55,1.1,r)+vec3(1.)*smoothstep(.70,.95,g)*.6; o+=vec3(.1,1.1,1.9)*(1.-smoothstep(.010,.022,abs(abs(vP.x)-.155)))*(.6+.4*sin(t*6.-vP.y*14.)); }
+  return mix(c,o,mk*mix(.16,1.,k)); }
+`;
+export function figMat(map, mask, spez) {
   return new THREE.ShaderMaterial({
-    lights: true, uniforms: uni({ uMap: { value: map }, uMask: { value: mask }, uTeam: { value: new THREE.Vector3(1, 0.3, 0.05) }, uRim: { value: 1 }, uFlash: { value: 0 }, uGhost: { value: 0 }, uTintF: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: 0 }, uRa: { value: [0, 1, 2].map(() => new THREE.Vector3()) }, uRb: { value: [0, 1, 2].map(() => new THREE.Vector3()) }, uRk: { value: new THREE.Vector3() }, uFx: { value: 0 } }),
-    vertexShader: SHV + `varying vec2 vUv; varying vec3 vN,vW,vV; varying float vD; void main(){ vUv=uv;
+    lights: true, uniforms: uni({ uMap: { value: map }, uMask: { value: mask }, uTeam: { value: new THREE.Vector3(1, 0.3, 0.05) }, uRim: { value: 1 }, uFlash: { value: 0 }, uGhost: { value: 0 }, uTintF: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: 0 }, uRa: { value: [0, 1, 2].map(() => new THREE.Vector3()) }, uRb: { value: [0, 1, 2].map(() => new THREE.Vector3()) }, uRk: { value: new THREE.Vector3() }, uFx: { value: 0 }, uArt: { value: spez ? spez.art : 0 }, uVoll: { value: spez && spez.voll ? 1 : 0 }, uFarbe: { value: spez && spez.farbe ? 1 : 0 } }), defines: spez ? { SPEZ: 1 } : {},
+    vertexShader: SHV + `varying vec3 vP; varying vec2 vUv; varying vec3 vN,vW,vV; varying float vD; void main(){ vUv=uv; vP=position;
       #include <beginnormal_vertex>
       #include <skinbase_vertex>
       #include <skinnormal_vertex>
@@ -111,10 +128,16 @@ export function figMat(map, mask) {
       #include <shadowmap_vertex>
     }`,
     fragmentShader: SHF + LIGHT + `uniform sampler2D uMap,uMask; uniform vec3 uTeam,uTintF,uRk; uniform vec3 uRa[3],uRb[3]; uniform float uRim,uFlash,uGhost,uLift,uFx; varying vec2 vUv; varying vec3 vN,vW,vV; varying float vD;
+    #ifdef SPEZ
+    ${STOFF}
+    #endif
     void main(){ if(uGhost>0.){ vec2 q=mod(floor(gl_FragCoord.xy*.5),4.); float t=fract((q.x*5.+q.y*3.+q.x*q.y)*.1875); if(t<uGhost*.86) discard; }
       vec3 tx=texture2D(uMap,vUv).rgb; if(uRk.x+uRk.y+uRk.z>0.){ vec3 mk=texture2D(uMask,vUv).rgb*uRk; float lu=dot(tx,vec3(.34,.5,.16)); vec3 s0=mix(uRa[0],uRb[0],smoothstep(.12,.88,lu)),s1=mix(uRa[1],uRb[1],smoothstep(.12,.88,lu)),s2=mix(uRa[2],uRb[2],smoothstep(.12,.88,lu)); tx=mix(tx,s0,mk.r); tx=mix(tx,s1,mk.g); tx=mix(tx,s2,mk.b); }
       vec3 base=toLin(tx)*uTintF; vec3 N=normalize(vN),V=normalize(cameraPosition-vW); float b=uFine>.5?brush(vUv*9.):0.; float sh=getShadowMask(); vec3 c=shadeF(base,N,vW,mix(.35,1.,sh),b)+base*(uLift+.12+.16*max(0.,dot(N,normalize(V+vec3(0.,.5,0.)))));
       if(uFx>0.){ vec3 R=reflect(-V,N); float g=smoothstep(.25,.95,R.y*.6+R.x*.5+brush(vUv*3.)*.6); float mk=dot(texture2D(uMask,vUv).rgb,vec3(1.)); c+=base*g*2.2*uFx*min(1.,mk); }
+      #ifdef SPEZ
+      { vec3 mk=texture2D(uMask,vUv).rgb; c=stoff(c,tx,N,V,shadeF(vec3(1.),N,vW,mix(.35,1.,sh),b)+.14,mk.r+mk.g+mk.b); }
+      #endif
       vec3 vn=normalize(vV); float fr=1.-abs(vn.z); float rl=smoothstep(.62,.76,fr+b*.10); float side=smoothstep(-.15,.45,vn.y*.55+abs(vn.x)*.75); c=mix(c,uTeam*.95,rl*side*uRim*.75);
       c=mix(c,vec3(2.2,2.1,1.9),uFlash); gl_FragColor=vec4(fog(c,vD),1.);
     }`,

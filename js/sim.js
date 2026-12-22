@@ -4,6 +4,7 @@ import { TICK, SIZES, CEIL, MODES, ABILITIES, CHAOS, B, ST, PH, FIG } from './co
 import { CAST, STATS, statOf } from './cast.js';
 import { botInput } from './bots.js';
 import { locomote, turnBody } from './lauf.js';
+import { SKINS, passt } from './shop.js';
 import { TRICKS, TK, curve, trickOf, safe } from './tricks.js';
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -20,7 +21,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 function stride(v, h) { v = Math.max(0.3, v / (FIG * h)); const duty = v < 2.4 ? 0.6 - 0.04 * v : Math.max(0.27, 0.5 - 0.036 * (v - 2.4)), Ls = Math.min(1, 0.3 + 0.108 * v); return [Ls / (v * duty), Ls]; }
 const BUF = B.PUSH | B.TACKLE | B.DIVE | B.SLIDE, PASSES = B.PASS | B.LOB | B.THRU;
 export const inInv = safe;
-export function statsOf(o) { const id = CAST[o.head] ? o.head : 'mika', S = { id, h: CAST[id].h }; for (const [k] of STATS) S[k] = statOf(id, k, o.up) / 100; return S; }
+export function statsOf(o) { const id = CAST[o.head] ? o.head : 'mika', S = { id, h: CAST[id].h }; for (const [k] of STATS) S[k] = statOf(id, k, o.up) / 100; const K = o.up && passt(id, o.skin) && SKINS[o.skin].plus; if (K) S[K[0]] = Math.min(0.99, S[K[0]] + K[1] / 100); return S; } // Skin-Bonus zählt nur, wenn Training zählt
 
 export function newPlayer(o) {
   return {
@@ -94,7 +95,7 @@ export function stepPlayer(p, i, dt, env) {
     if (p.bfT > 0) { pr |= p.bf; p.bfT = 0; }
     const sprint = (i.b & B.SPRINT) && ml > 0.3 && !p.tired;
     const stance = i.b & B.STANCE;
-    if (pr & B.EFFORT && p.eff >= 1 && ml > 0.3) { p.effT = 1.15; p.eff = 0; }
+    if (pr & B.EFFORT && p.eff >= 1 && ml > 0.3) { p.effT = S.id === 'kretschmar' ? 1.65 : 1.15; p.eff = 0; }
     p.effT = Math.max(0, p.effT - dt);
     let sp = 5.6 + S.tempo * 0.8;
     if (stance) sp = has ? 4.2 : sprint ? 6.4 : 5.0; else if (p.effT > 0) sp = 10.0 + S.tempo * 1.6; else if (sprint) sp = 7.8 + S.tempo * 1.6;
@@ -538,7 +539,7 @@ export class Sim {
       if (off < 1.25) {
         const D = hyp(gx - b.x, b.z), side = ml > 0.35 ? clamp(inp.mz / ml * 1.7, -1, 1) : clamp((p.z + Math.tan(clamp(wrap(p.yaw - (gx > 0 ? 0 : Math.PI)), -1.1, 1.1)) * Math.abs(gx - p.x) * Math.sign(gx) * Math.sign(gx)) / F.gw, -0.7, 0.7);
         let near = 9; for (const q of this.players) if (q.team !== p.team && q.pen <= 0) near = Math.min(near, hyp(q.x - p.x, q.z - p.z));
-        const e = (0.16 + (1 - p.S.schuss) * 0.5 + D * 0.018 + (near < 1.7 ? 0.35 : 0) + Math.max(0, hyp(p.vx, p.vz) - 7) * 0.08 + off * 0.3) * (p.perf ? 0.25 : fin ? 0.55 : 1), rn = () => (Math.random() + Math.random() - 1);
+        const e = (0.16 + (1 - p.S.schuss) * 0.5 + D * 0.018 + (near < 1.7 && p.S.id !== 'eligella' ? 0.35 : 0) + Math.max(0, hyp(p.vx, p.vz) - 7) * 0.08 + off * 0.3) * (p.perf ? 0.25 : fin ? 0.55 : 1) * (p.S.id === 'tottimax' && p.lob ? 0.25 : p.S.id === 'golazol' && D > 9 ? 0.55 : 1), rn = () => (Math.random() + Math.random() - 1);
         tx = gx; tz = side * (F.gw - 0.36) + rn() * e * 1.5; ty = lerp(0.3, F.gh - 0.4, Math.pow(Math.min(1, pw / 0.88), 1.35)) + (pw > 0.94 ? (pw - 0.94) * 14 : 0) + rn() * e * 0.8; ty = Math.max(0.24, ty); if (fin) { curl = -Math.sign(tz || 1) * Math.sign(gx); }
       } else { tx = b.x + Math.cos(p.ay) * 14; tz = b.z + Math.sin(p.ay) * 14; ty = 0.3 + pw * 2.2; }
     }
@@ -547,7 +548,7 @@ export class Sim {
       const h = F.gh - 0.34; if (ty > h && ty < h + 0.6) ty = h;
     }
     const fire = p.abT > 0 && p.abK === 6;
-    const clean = !volley && kind === 1 && p.perf && !p.lob ? 1 : 0; let v = (14 + 17 * pw) * (0.84 + p.S.schuss * 0.24) * (big ? 1.2 : 1) * (fire ? 1.35 : 1) * (clean ? 1.09 : 1) * (fin ? 0.84 : 1); if (volley) v *= p.S.id === 'kofi' ? 1.24 : 1.08; p.perf = 0;
+    const clean = !volley && kind === 1 && p.perf && !p.lob ? 1 : 0; let v = (14 + 17 * pw) * (0.84 + p.S.schuss * 0.24) * (big ? 1.2 : 1) * (fire ? 1.35 : 1) * (clean ? 1.09 : 1) * (fin ? 0.84 : 1); if (volley) v *= p.S.id === 'kofi' ? 1.24 : 1.08; if (p.S.id === 'golazol' && hyp(gx - b.x, b.z) > 9) v *= 1.12; p.perf = 0;
     const dx = tx - b.x, dz = tz - b.z, D = Math.max(5, hyp(dx, dz)), dir = Math.atan2(dz, dx);
     // Effet: beim Loslassen seitlich laufen, der Ball dreht in diese Richtung ein
     let side = 0;
@@ -556,7 +557,7 @@ export class Sim {
     if (p.lob && !volley) {
       const t = clamp(D / 14, 0.7, 1.5) * (0.6 + 0.4 * pw); v = D / t; b.vy = (Math.max(ty, 0.5) - b.y) / t + g * t / 2; b.vx = Math.cos(dir) * v; b.vz = Math.sin(dir) * v;
     } else {
-      const t = D / (v * 0.92), sp = side * 0.55 * (0.4 + 0.6 * pw) * (0.75 + p.S.technik * 0.4) * (p.S.id === 'heinz' ? 1.5 : 1), a = dir - sp * t / 2;
+      const t = D / (v * 0.92), sp = side * 0.55 * (0.4 + 0.6 * pw) * (0.75 + p.S.technik * 0.4) * (p.S.id === 'heinz' ? 1.5 : p.S.id === 'eligella' && fin ? 1.35 : 1), a = dir - sp * t / 2;
       b.sp = sp; b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = clamp((ty - b.y) / t + g * t / 2, -v * 0.6, v * 0.85); if (ty < 0.4 && b.y < 0.6) b.vy = Math.min(b.vy, 2);
     }
     if (clean) this.style(i, 1, 'SAUBER GETROFFEN'); b.shot = 1; b.fire = fire ? 1 : 0; if (fire) p.abT = 0; p.s.shots++;

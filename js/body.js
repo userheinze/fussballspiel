@@ -3,6 +3,7 @@ import { THREE, figMat, shellMat, lin, W } from './paint.js';
 import { ST, B, FIG } from './config.js';
 import { CAST, TEAMC } from './cast.js';
 import { TRICKS } from './tricks.js';
+import { dress } from './extras.js';
 import { ACT, POSE, EMOTE, sample, BASE, KEYS, NK, IX } from './moves.js';
 
 const BN = ['hips', 'spine', 'chest', 'head', 'aL1', 'aL2', 'hL', 'aR1', 'aR2', 'hR', 'lL1', 'lL2', 'fL', 'lR1', 'lR2', 'fR', 'hair', 'tail'];
@@ -64,9 +65,10 @@ export class Figure {
   }
   setTeam(t, rim = 1) { const c = TEAMC[t] || TEAMC[0]; this.mat.uniforms.uTeam.value.copy(lin(c.rim)); this.mat.uniforms.uRim.value = rim; this.edge.value.copy(lin(rim ? c.edge : '#0d0a18')); }
   skin(s) { // Farbwelten: je Bereich zwei Töne, dazu Glanz
+    if (this.extra) { this.extra.free(); this.extra = null; } this.spez = s && s.art ? s : null; if (this.spez) { const o = this.mat, n = figMat(this.m.map, this.m.mask, s); for (const k of ['uTeam', 'uRim', 'uGhost', 'uLift', 'uFlash']) n.uniforms[k] = o.uniforms[k]; this.mat = this.mesh.material = n; o.dispose(); this.extra = dress(this, s.teile); }
     const u = this.mat.uniforms; u.uRk.value.set(0, 0, 0); u.uFx.value = s && s.fx || 0; if (!s || !s.r) return; s.r.forEach((p, i) => { if (!p) return; const a = new THREE.Color(p[0]), b = new THREE.Color(p[1]); u.uRa.value[i].set(a.r, a.g, a.b); u.uRb.value[i].set(b.r, b.g, b.b); u.uRk.value.setComponent(i, 1); });
   }
-  dispose() { this.mat.dispose(); this.ink.material.dispose(); this.sk.dispose(); }
+  dispose() { if (this.extra) this.extra.free(); this.mat.dispose(); this.ink.material.dispose(); this.sk.dispose(); }
   set(k, v) { this.tg[IX[k]] = v; }
   add(k, v) { this.tg[IX[k]] += v; }
   // v: Spieler, dt: Bildzeit, hide: eigene Figur in der Egoperspektive, look: Weltpunkt für den Blick
@@ -184,6 +186,7 @@ export class Figure {
     spring(this.hair, 16, 3, qn, 150, 13, 0.5); spring(this.tail, 17, 0, qh, 90, 7, 0.8); if (this.tail) { b[17].quaternion.multiply(eul(q1, -0.1, sin(this.idle * 3) * 0.22, 0)); }
     const hs = hide ? 0.001 : (this.C.head || 1); b[3].scale.setScalar(hs); b[16].scale.setScalar(hs); if (hide) { b[2].scale.setScalar(0.5); } else b[2].scale.setScalar(1);
     const gh = v.abT > 0 && v.abK === 7 ? 1 : 0; this.ghost.value += (gh - this.ghost.value) * (1 - exp(-10 * dt)); if (this.ghost.value < 0.01) this.ghost.value = 0; const fl = this.mat.uniforms.uFlash; fl.value = max(0, fl.value - dt * 7);
+    if (this.extra) this.extra.tick(v, dt, W.uTime.value);
   }
   headPos(out) { return out.copy(this.bones[3].position).setY(this.bones[3].position.y + 0.3).applyMatrix4(this.root.matrixWorld); }
 }

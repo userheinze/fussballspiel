@@ -24,7 +24,7 @@ export function curve(K, t, i) { // weiche Kurve durch die Stützpunkte
   const tan = j => { const A = K[j - 1], B = K[j + 1]; return A && B ? (B[i] - A[i]) / (B[0] - A[0]) : 0; }, h = K[k + 1][0] - K[k][0], u = (t - K[k][0]) / h, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * K[k][i] + (u3 - 2 * u2 + u) * tan(k) * h + (3 * u2 - 2 * u3) * K[k + 1][i] + (u3 - u2) * tan(k + 1) * h;
 }
 export const trickOf = p => TRICKS[abs(p.sk || 0)];
-export const safe = p => { const T = trickOf(p); return !!(T && T.inv && p.st === 5 && p.t > T.inv[0] && p.t < T.inv[1] * (0.86 + 0.18 * p.S.technik)); };
+export const safe = p => { const T = trickOf(p); return !!(T && T.inv && p.st === 5 && p.t > T.inv[0] && p.t < T.inv[1] * (0.86 + 0.18 * p.S.technik) + (p.S.id === 'tottimax' ? 0.07 : 0)); };
 
 // Muster des rechten Sticks (oder Trick-Taste + Laufrichtung), alles relativ zur Blickrichtung der Figur.
 // feed(vor, seite, l1, r1, jetzt) liefert die Nummer des Tricks, negativ für links, sonst 0.

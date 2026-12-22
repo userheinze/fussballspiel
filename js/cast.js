@@ -22,6 +22,17 @@ export const CAST = {
     J: {"sh": [0.1709, 1.455, -0.012], "el": [0.3099, 1.2177, -0.02], "wr": [0.4388, 0.9977, 0.0], "hd": [0.4843, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
   gecko: { name: 'Gecko', role: 'Freigeist', foot: 'links', h: 1.0, num: 3, col: '#58d06a', s: [78, 66, 90, 68, 68, 50, 82], perk: ['Klebefuß', 'Der Ball bleibt enger am Fuß und lässt sich schwerer klauen.'], bio: 'Kann Wände hochlaufen, darf es laut Hausordnung aber nicht.',
     J: {"sh": [0.1638, 1.455, -0.012], "el": [0.3028, 1.2177, -0.02], "wr": [0.4317, 0.9977, 0.0], "hd": [0.4772, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  // Die geheimen Vier: tauchen erst auf, wenn man sie findet
+  tottimax: { egg: 1, name: 'TottiMax', role: 'Zauberfuß', foot: 'rechts', h: 0.9, num: 10, hs: 1.18, col: '#ffc23c', s: [72, 84, 97, 92, 40, 38, 34], perk: ['Löffel', 'Heber landen fast immer unter der Latte, und Tricks schützen länger vor Zugriffen.'], bio: 'Der Kleinste auf dem Platz. Fällt keinem auf, bis der Ball weg ist.',
+    J: {"sh": [0.1602, 1.455, -0.012], "el": [0.2992, 1.2177, -0.02], "wr": [0.4281, 0.9977, 0.0], "hd": [0.4736, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  kretschmar: { egg: 1, name: 'Kretschmar', role: 'Langstrecke', foot: 'rechts', h: 1.12, num: 99, hs: 1.08, col: '#38e0ff', s: [97, 76, 82, 66, 56, 70, 58], perk: ['Siebenmeilenstiefel', 'Vollgas hält fast anderthalbmal so lange.'], bio: 'Trägt das Visier wegen des Fahrtwinds. Braucht bis zur Mittellinie drei Schritte.',
+    J: {"sh": [0.1744, 1.455, -0.012], "el": [0.3135, 1.2177, -0.02], "wr": [0.4424, 0.9977, 0.0], "hd": [0.4879, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  golazol: { egg: 1, name: 'GolazolconLeon', role: 'Fernschütze', foot: 'rechts', h: 1.05, num: 8, hs: 1.12, col: '#ffb52e', s: [74, 97, 70, 74, 74, 90, 46], perk: ['Golazo', 'Schüsse aus der Ferne sind härter und viel genauer.'], bio: 'Schießt von überall. Fragt danach, wo das Tor war.',
+    J: {"sh": [0.1958, 1.455, -0.012], "el": [0.3348, 1.2177, -0.02], "wr": [0.4637, 0.9977, 0.0], "hd": [0.5092, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  eligella: { egg: 1, name: 'Eligella', role: 'Vollstrecker', foot: 'links', h: 0.99, num: 23, hs: 1.14, col: '#7dff5a', s: [86, 90, 88, 80, 52, 60, 44], perk: ['Eiskalt', 'Gegnerdruck verzieht seine Schüsse nicht, und Gezirkeltes dreht stärker ein.'], bio: 'Bleibt ruhig, wenn es laut wird. Wird laut, wenn es ruhig wird.',
+    J: {"sh": [0.1709, 1.455, -0.012], "el": [0.3099, 1.2177, -0.02], "wr": [0.4388, 0.9977, 0.0], "hd": [0.4843, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
 };
-export const IDS = Object.keys(CAST);
+export const EGGS = Object.keys(CAST).filter(k => CAST[k].egg), IDS = Object.keys(CAST).filter(k => !CAST[k].egg);
+const glatt = t => String(t).toLowerCase().replace(/[^a-z]/g, '');
+export const eggOf = t => ({ tottimax: 'tottimax', totti: 'tottimax', kretschmar: 'kretschmar', kretzschmar: 'kretschmar', golazolconleon: 'golazol', golazoconleon: 'golazol', eligella: 'eligella' })[glatt(t)] || null; // Losungswort ist der Name
 export const statOf = (id, k, up) => Math.min(99, CAST[id].s[STATS.findIndex(s => s[0] === k)] + (up && up[k] || 0));
