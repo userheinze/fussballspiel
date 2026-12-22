@@ -6,7 +6,7 @@ import { Figure } from './body.js';
 import { IDS, CAST, TEAMC } from './cast.js';
 import { SIZES } from './config.js';
 import { skinOf } from './shop.js';
-const cl = (v, a, b) => v < a ? a : v > b ? b : v, { hypot: hyp, min, max, sin, cos, exp, PI, random: rnd } = Math, INK = '#120d22';
+const cl = (v, a, b) => v < a ? a : v > b ? b : v, { hypot: hyp, abs, min, max, sin, cos, exp, PI, random: rnd } = Math, INK = '#120d22';
 const LC = [lin(TEAMC[0].edge), lin(TEAMC[1].edge)], col3 = new Map(), L3 = c => { let v = col3.get(c); if (!v) col3.set(c, v = lin(c)); return v; };
 
 export class Stage {
@@ -15,6 +15,7 @@ export class Stage {
     this.r.outputColorSpace = THREE.LinearSRGBColorSpace; this.r.toneMapping = THREE.NoToneMapping; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.enabled = true; this.r.info.autoReset = false; this.post = new Post(this.r);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.15, 420); this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target);
     this.figs = []; this.balls = []; this.time = 0; this.shake = 0; this.kick = 0; this.quality = 'auto'; this.scale = 1; this.ft = 16; this.slowT = 0; this.fov = 60; this.evt = { x: 0, z: 0 }; this.speed = 0; this.fwd = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.fade = 0;
+    this.gq = []; this.gpuMs = 0; this.tp = []; this.tn = 0; this.tries = 0; this.lockT = 0; this.lastDown = -1e5; this.tq = this.r.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
     this.initFx(); this.setQuality('auto'); addEventListener('resize', () => this.resize());
   }
   setQuality(q) {
@@ -25,11 +26,23 @@ export class Stage {
   resize() {
     const w = innerWidth, h = innerHeight, pr = min(this.scale, max(devicePixelRatio || 1, this.quality === 'hoch' ? 1.5 : 1)); this.pr = pr; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); const W0 = max(2, Math.round(w * pr)), H0 = max(2, Math.round(h * pr)); this.post.size(W0, H0, this.ms); W.uPx.value = 1 / H0 * cl(H0 / 900, 0.8, 1.9); this.post.u.uAs.value = w / h;
   }
-  // Auflösung folgt der Bildrate: runter, wenn es ruckelt, langsam wieder hoch, wenn Luft ist.
+  // Auflösung folgt der Grafikkarte. Ein von außen gebremster Browser (Energiesparen, 30-Hz-Anzeige) ist kein Grund, das Bild zu verkleinern.
   adapt(ms) {
     this.ft += (min(100, ms) - this.ft) * 0.05; if (!this.auto || document.hidden) return; const now = performance.now(); if (now < this.slowT) return;
-    if (this.ft > 19.5 && this.scale > 0.55) { this.scale = max(0.55, min(this.scale, this.pr) * 0.86); this.ft = 16; this.slowT = now + 1500; this.lastDown = now; if (this.scale < 0.85) this.ms = 2; if (this.scale < 0.7) { W.uFine.value = 0; this.shadow(1024); } if (this.scale < 0.6) { this.shadow(0); this.ms = 0; } this.resize(); }
-    else if (this.ft < 17.4 && this.scale < min(this.maxScale, devicePixelRatio || 1) && now - (this.lastDown || -1e5) > 25000) { this.scale = min(this.maxScale, this.scale * 1.12); this.slowT = now + 4000; this.resize(); }
+    const top = min(this.maxScale, max(1, devicePixelRatio || 1)), cur = min(this.scale, top), g = this.gpuMs, slow = this.ft > 19.5; let to = 0;
+    if (g > 0) { if (slow && g > this.ft * 0.65) to = cur * 0.86; else if (g < 6.5 && cur < top && now - this.lastDown > 8000) to = cur * 1.12; }
+    else if (slow && now > this.lockT) { // ohne Zeitmessung: dreimal probieren, bringt es nichts, zurück auf Anfang
+      if (!this.tries) { this.ft0 = this.ft; this.sc0 = cur; } else if (this.ft < this.ft0 * 0.9) { this.tries = 0; this.ft0 = this.ft; this.sc0 = cur; }
+      if (this.tries >= 3) { to = this.sc0; this.tries = 0; this.lockT = Infinity; } else { this.tries++; to = cur * 0.86; }
+    } else if (!slow) { this.tries = 0; if (this.ft < 17.4 && cur < top && now - this.lastDown > 120000) to = cur * 1.12; }
+    if (!to) return; to = max(0.6, min(top, to)); if (abs(to - cur) < 0.01) return; if (to < cur) this.lastDown = now; this.scale = to; this.slowT = now + 1800; this.gq.length = 0; this.gpuMs = 0; this.tier(); this.resize();
+  }
+  tier() { const s = this.scale / min(this.maxScale, max(1, devicePixelRatio || 1)); this.ms = s < 0.65 ? 0 : s < 0.85 ? 2 : 4; W.uFine.value = s < 0.7 ? 0 : 1; this.shadow(s < 0.65 ? 0 : s < 0.75 ? 1024 : 1536); }
+  // Misst alle paar Bilder, wie lange die Grafikkarte wirklich rechnet (Chrome und Edge; sonst bleibt gpuMs 0).
+  timed(fn) {
+    const gl = this.r.getContext(), x = this.tq; if (!x) return fn(); const P = this.tp;
+    while (P.length && gl.getQueryParameter(P[0], gl.QUERY_RESULT_AVAILABLE)) { const q = P.shift(), v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (!gl.getParameter(x.GPU_DISJOINT_EXT) && v > 0) { this.gq.push(v); if (this.gq.length > 15) this.gq.shift(); if (this.gq.length > 6) this.gpuMs = this.gq.slice().sort((a, b) => a - b)[this.gq.length >> 1]; } }
+    if ((this.tn = (this.tn + 1) % 4) || P.length > 3) return fn(); const q = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); try { fn(); } finally { gl.endQuery(x.TIME_ELAPSED_EXT); P.push(q); }
   }
   // Publikum einmal aus den Figuren malen: 10 Figuren mal 8 Haltungen
   bakeCrowd() {
@@ -49,6 +62,7 @@ export class Stage {
     const c = document.createElement('canvas'); c.width = w * q; c.height = h * q; const x = c.getContext('2d'), im = x.createImageData(w * q, h * q), n = w * q * 4, tone = new Uint8Array(256); for (let i = 0; i < 256; i++) { let v = i / 255 * 1.25; v = (v * (2.35 * v + 0.04)) / (v * (2.2 * v + 0.62) + 0.1); tone[i] = min(255, Math.pow(max(0, v), 1 / 2.2) * 262); } for (let r = 0; r < h * q; r++) for (let i = 0; i < n; i += 4) { const s = (h * q - 1 - r) * n + i, d = r * n + i, a = buf[s + 3]; im.data[d] = tone[buf[s]]; im.data[d + 1] = tone[buf[s + 1]]; im.data[d + 2] = tone[buf[s + 2]]; im.data[d + 3] = a; } x.putImageData(im, 0, 0); const out = document.createElement('canvas'); out.width = w * q / 1; out.height = h * q / 1; out.getContext('2d').drawImage(c, 0, 0); const url = out.toDataURL('image/webp', 0.9); this.ports.set(key, url); return url;
   }
   setArena(id, size) {
+    this.slowT = performance.now() + 2500; this.lockT = 0; this.tries = 0; this.ft = 16; this.gq.length = 0; this.gpuMs = 0;
     const key = id + size + (this.quality === 'niedrig'); if (this.akey === key) return; this.akey = key; if (this.arena) { this.scene.remove(this.arena.root); this.arena.dispose(); } const s = this.sun, c = s.shadow.camera; this.P.length = 0;
     if (id === 'studio') { this.F = SIZES.kaefig; this.arena = buildStudio(); this.scene.add(this.arena.root); s.position.copy(W.uSunD.value).multiplyScalar(30); s.target.position.set(0, 0, 0); s.target.updateMatrixWorld(); c.left = c.bottom = -9; c.right = c.top = 9; c.near = 1; c.far = 80; c.updateProjectionMatrix(); this.arenaId = id; this.post.look(this.arena.look.post); return; }
     this.F = SIZES[size]; this.arena = buildCourt(id, this.F, this.quality === 'niedrig'); this.scene.add(this.arena.root); const F = this.F, m = hyp(F.L, F.W) + 2.5; s.position.copy(W.uSunD.value).multiplyScalar(60); s.target.position.set(0, 0, 0); s.target.updateMatrixWorld(); c.left = -m; c.right = m; c.top = m; c.bottom = -m; c.near = 1; c.far = 120; c.updateProjectionMatrix(); s.shadow.bias = -0.0016; s.shadow.normalBias = 0.035; s.shadow.radius = 1.6; this.arenaId = id; this.post.look(this.arena.look.post);
@@ -131,7 +145,7 @@ export class Stage {
     { const A = this.sg.attributes, K = this.K; for (let i = K.length - 1; i >= 0; i--) { K[i].t += dt; if (K[i].t > K[i].l) { K[i] = K[K.length - 1]; K.pop(); } } K.forEach((p, i) => { const u = 1 - p.t / p.l; let dx = p.dx, dy = p.dy, dz = p.dz; if (!p.st) { p.vy -= p.g * dt; if (p.d) { const q = Math.pow(p.d, dt * 60); p.vx *= q; p.vy *= q; p.vz *= q; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.03) { p.y = 0.03; p.vy *= -0.4; } dx = p.vx * p.len; dy = p.vy * p.len; dz = p.vz * p.len; } A.iP.setXYZ(i, p.x, p.y, p.z); A.iD.setXYZ(i, dx, dy, dz); A.iC.setXYZW(i, p.c.x * p.k * u, p.c.y * p.k * u, p.c.z * p.k * u, p.w * (0.4 + 0.6 * u)); }); this.sg.instanceCount = K.length; A.iP.needsUpdate = A.iD.needsUpdate = A.iC.needsUpdate = true; }
     for (const nm of this.arena.nets) nm.uniforms.uHit.value.w *= exp(-dt * 3.5); const vb = live[0] || { x: 0, z: 0 }; this.evt.x = vb.x; this.evt.z = vb.z; this.evt.score = view.score; this.arena.update(now, dt, this.evt); this.evt.hit = this.evt.goal = this.evt.cheer = 0;
     this.shake *= exp(-dt * 7); if (this.shake > 0.002) { const s = this.shake; this.cam.position.x += sin(now * 61) * s * 0.1; this.cam.position.y += sin(now * 73) * s * 0.1; this.cam.rotateZ(sin(now * 53) * s * 0.01); }
-    this.cam.updateMatrixWorld(); this.r.info.reset(); this.post.render(this.scene, this.cam);
+    this.cam.updateMatrixWorld(); this.r.info.reset(); this.timed(() => this.post.render(this.scene, this.cam));
   }
   netHit(x, y, z, k) { const n = this.arena.nets[x < 0 ? 0 : 1]; if (n) n.uniforms.uHit.value.set(x, y, z, min(1.2, k)); }
   setFov(f, dt) { this.fov += (f - this.fov) * min(1, dt * 8); if (Math.abs(this.cam.fov - this.fov) > 0.03) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); } }
