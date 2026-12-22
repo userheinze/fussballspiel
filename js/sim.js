@@ -80,7 +80,7 @@ export function stepPlayer(p, i, dt, env) {
     p.x += p.vx * dt; p.z += p.vz * dt; return;
   }
   const has = p.ball >= 0, big = scaleOf(p) > 1;
-  let mx = i.mx, mz = i.mz, ml = hyp(mx, mz);
+  let mx = Number.isFinite(i.mx) ? i.mx : 0, mz = Number.isFinite(i.mz) ? i.mz : 0, ml = hyp(mx, mz);
   if (ml > 1) { mx /= ml; mz /= ml; ml = 1; }
   if (ml > 0.35 && p.em && p.emT < 2.3) { p.em = 0; p.emT = 0; }
   const spMul = env.speed * p.spd;
@@ -501,7 +501,7 @@ export class Sim {
     }
     if (kind === 7) { // Tunnel: durch die Beine des nächsten Gegners, der kommt kurz nicht hin
       let best = -1, bd = 2.9; this.players.forEach((q, j) => { if (q.team === p.team || q.pen > 0) return; const dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz); if (d < bd && (dx * p.dx + dz * p.dz) / (d || 1) > 0.55) { bd = d; best = j; } });
-      let dx = p.dx, dz = p.dz; if (best >= 0) { const q = this.players[best], d = hyp(q.x - b.x, q.z - b.z) || 1; dx = (q.x - b.x) / d; dz = (q.z - b.z) / d; q.nb = Math.max(q.nb, 0.55); this.brains[best].fool = 0.4; this.style(i, 3, 'TUNNEL'); this.emit('juke', { i, v: best }); }
+      let dx = p.dx, dz = p.dz; if (best >= 0) { const q = this.players[best], d = hyp(q.x - b.x, q.z - b.z) || 1; dx = (q.x - b.x) / d; dz = (q.z - b.z) / d; q.nb = Math.max(q.nb, 0.55); this.brains[best].fool = 0.4; this.brains[best].foolS = Math.random() < 0.5 ? 1 : -1; this.style(i, 3, 'TUNNEL'); this.emit('juke', { i, v: best }); }
       b.vx = dx * 10.5; b.vz = dz * 10.5; b.vy = 0; p.nb = 0.22; this.emit('kick', { i, pw: 0.2 }); return;
     }
     if (kind === 5) { // Lupfer: Ball über den Gegner heben und selbst weiterlaufen

@@ -67,7 +67,7 @@ function think(sim, i, m) {
     const d = hyp(owner.x - p.x, owner.z - p.z), gx = -s * F.L, ux = gx - owner.x, uz = -owner.z, ul = hyp(ux, uz) || 1;
     const lead = clamp(d / 10, 0, 0.6);
     go(owner.x + owner.vx * lead + ux / ul * 0.7, owner.z + owner.vz * lead + uz / ul * 0.7, d > 2, 0.1);
-    if (m.fool > 0) { const l = d || 1, sx = -(owner.z - p.z) / l * m.foolS, sz = (owner.x - p.x) / l * m.foolS; o.mx = sx * 0.8; o.mz = sz * 0.8; o.b &= ~B.SPRINT; return o; } // auf die Finte reingefallen
+    if (m.fool > 0) { const l = d || 1, sx = -(owner.z - p.z) / l * (m.foolS || 1), sz = (owner.x - p.x) / l * (m.foolS || 1); o.mx = sx * 0.8; o.mz = sz * 0.8; o.b &= ~B.SPRINT; return o; } // auf die Finte reingefallen
     if (d < 1.7 && m.think <= 0 && !owner.hold) {
       m.think = L.react + 0.6 + Math.random() * 0.9;
       const bait = owner.st === ST.SKILL || m.fool > 0;
