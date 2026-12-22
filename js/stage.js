@@ -15,7 +15,7 @@ export class Stage {
     this.r.outputColorSpace = THREE.LinearSRGBColorSpace; this.r.toneMapping = THREE.NoToneMapping; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.enabled = true; this.r.info.autoReset = false; this.post = new Post(this.r);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.15, 420); this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target);
     this.figs = []; this.balls = []; this.time = 0; this.shake = 0; this.kick = 0; this.quality = 'auto'; this.scale = 1; this.ft = 16; this.slowT = 0; this.fov = 60; this.evt = { x: 0, z: 0 }; this.speed = 0; this.fwd = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.fade = 0;
-    this.gq = []; this.gpuMs = 0; this.tp = []; this.tn = 0; this.tries = 0; this.lockT = 0; this.lastDown = -1e5; this.tq = this.r.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
+    this.gq = []; this.gpuMs = 0; this.tp = []; this.tn = 0; this.miss = 0; this.tries = 0; this.lockT = 0; this.lastDown = -1e5; this.tq = this.r.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
     this.initFx(); this.setQuality('auto'); addEventListener('resize', () => this.resize());
   }
   setQuality(q) {
@@ -29,6 +29,7 @@ export class Stage {
   // Auflösung folgt der Grafikkarte. Ein von außen gebremster Browser (Energiesparen, 30-Hz-Anzeige) ist kein Grund, das Bild zu verkleinern.
   adapt(ms) {
     this.ft += (min(100, ms) - this.ft) * 0.05; if (!this.auto || document.hidden) return; const now = performance.now(); if (now < this.slowT) return;
+    if (this.tq && !this.gpuMs && this.miss++ < 600) return; // erst messen, dann entscheiden
     const top = min(this.maxScale, max(1, devicePixelRatio || 1)), cur = min(this.scale, top), g = this.gpuMs, slow = this.ft > 19.5; let to = 0;
     if (g > 0) { if (slow && g > this.ft * 0.65) to = cur * 0.86; else if (g < 6.5 && cur < top && now - this.lastDown > 8000) to = cur * 1.12; }
     else if (slow && now > this.lockT) { // ohne Zeitmessung: dreimal probieren, bringt es nichts, zurück auf Anfang
@@ -41,7 +42,7 @@ export class Stage {
   // Misst alle paar Bilder, wie lange die Grafikkarte wirklich rechnet (Chrome und Edge; sonst bleibt gpuMs 0).
   timed(fn) {
     const gl = this.r.getContext(), x = this.tq; if (!x) return fn(); const P = this.tp;
-    while (P.length && gl.getQueryParameter(P[0], gl.QUERY_RESULT_AVAILABLE)) { const q = P.shift(), v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (!gl.getParameter(x.GPU_DISJOINT_EXT) && v > 0) { this.gq.push(v); if (this.gq.length > 15) this.gq.shift(); if (this.gq.length > 6) this.gpuMs = this.gq.slice().sort((a, b) => a - b)[this.gq.length >> 1]; } }
+    while (P.length && gl.getQueryParameter(P[0], gl.QUERY_RESULT_AVAILABLE)) { const q = P.shift(), v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (!gl.getParameter(x.GPU_DISJOINT_EXT) && v > 0) { this.gq.push(v); if (this.gq.length > 15) this.gq.shift(); this.miss = 0; if (this.gq.length > 6) this.gpuMs = this.gq.slice().sort((a, b) => a - b)[this.gq.length >> 1]; } }
     if ((this.tn = (this.tn + 1) % 4) || P.length > 3) return fn(); const q = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); try { fn(); } finally { gl.endQuery(x.TIME_ELAPSED_EXT); P.push(q); }
   }
   // Publikum einmal aus den Figuren malen: 10 Figuren mal 8 Haltungen
