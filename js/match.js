@@ -48,9 +48,10 @@ export class Match {
     if (this.me >= 0 && this.pred) { this.pPrev = POS(this.pred); if (!paused) stepPlayer(this.pred, i, TICK, this.env); if (this.seq % 2 === 0 && this.out) this.out(encodeInputs(this.pend.slice(-4))); }
     for (const c of this.balls) { if (!c.q) continue; c.prev = POS(c.q); if (paused) continue; if (c.mode === 0 && c.b.wait <= 0) stepBall(c.q, TICK, this.env); else if (c.mode === 1) { const [x, y, z] = dribblePos(this.pred, c.q.r), f = TICK * 24; c.q.x += (x - c.q.x) * f; c.q.y += (y - c.q.y) * f; c.q.z += (z - c.q.z) * f; } }
   }
+  hold(ms) { this.last += ms; } // kurzer Stillstand beim Treffer, nur in lokalen Partien
   // ---------- pro Bild ----------
   advance(getInput) { // rechnet alle fälligen Ticks
-    const now = performance.now(); let d = now - this.last; this.last = now; if (d > 400) d = this.role === 'client' ? 60 : 400; this.acc += d; let n = 0;
+    const now = performance.now(); let d = now - this.last; if (d < 0) return; this.last = now; if (d > 400) d = this.role === 'client' ? 60 : 400; this.acc += d; let n = 0;
     while (this.acc >= MS && n < 26) { this.acc -= MS; n++; const i = getInput(); if (this.sim) this.tickHost(i); else this.tickClient(i); } if (n >= 26) this.acc = 0;
   }
   buildView(dt) {

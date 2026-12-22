@@ -1,5 +1,6 @@
 // Gemeinsame Konstanten: Spielfelder, Modi, Fähigkeiten, Köpfe, Tasten.
-export const VERSION = '1.0.3';
+import { CAST, IDS } from './cast.js';
+export const VERSION = '2.0.0';
 export const TICK = 1 / 60;
 
 // Halbe Länge L (x), halbe Breite W (z), halbe Torbreite gw, Torhöhe gh, Strafraumtiefe box, Eckradius R
@@ -15,9 +16,9 @@ export const CEIL = 9;
 export const FIG = 1.26; // Größe der Figuren
 
 export const ARENAS = {
-  dach: { name: 'Dachkante', hint: 'Bolzplatz auf dem Plattenbau' },
-  bar: { name: 'Eckkneipe', hint: 'Bolzen auf dem Stammtisch' },
-  bad: { name: 'Freibad', hint: 'Leeres Becken, volle Pommestüte' },
+  dach: { name: 'Dachkante', when: '20:47', where: 'Plattenbau, elfter Stock', col: '#ff7a3a', text: 'Elf Etagen über der Haltestelle. Wer den Ball verliert, läuft Treppe. Der Aufzug ist seit 2009 „gleich fertig“.', tag: 'ABENDROT', tagt: 'Tiefe Sonne, lange Schatten, kurze Nerven.' },
+  bar: { name: 'Hinterhof', when: '01:10', where: 'Hof zwischen Späti und Brandwand', col: '#ff3a68', text: 'Ballspielen verboten steht auf dem Schild. Das Schild ist der linke Pfosten vom letzten Jahr.', tag: 'NACHTSCHICHT', tagt: 'Die Nachbarn schlafen nicht. Sie feuern an.' },
+  bad: { name: 'Freibad', when: '16:20', where: 'Becken Süd, ohne Wasser', col: '#2fc4c0', text: 'Das Wasser ist weg, die Pommes sind geblieben. Vom Beckenrand schießen ist verboten und sehr beliebt.', tag: 'TROCKENSCHWIMMEN', tagt: 'Fliesen sind schnell. Schürfwunden auch.' },
 };
 
 export const MODES = {
@@ -48,10 +49,7 @@ export const CHAOS = [
   { id: 'doppelt', name: 'HAPPY HOUR: TORE ZÄHLEN DOPPELT' },
 ];
 
-export const HEADS = [
-  { id: 'mika', name: 'Mika' }, { id: 'zora', name: 'Zora' }, { id: 'bruno', name: 'Bruno' }, { id: 'yuki', name: 'Yuki' },
-  { id: 'kofi', name: 'Kofi' }, { id: 'fuchs', name: 'Fuchs' }, { id: 'gecko', name: 'Gecko' }, { id: 'rosa', name: 'Rosa' },
-];
+export const HEADS = IDS.map(id => ({ id, name: CAST[id].name }));
 
 export const TEAMS = [
   { name: 'Rote Grütze', short: 'ROT', color: '#ee5a2c', dark: '#a5321f' },
@@ -72,5 +70,5 @@ export const PH = { COUNT: 0, PLAY: 1, GOAL: 2, END: 3 };
 
 export const DEFAULTS = {
   mode: 'klassik', size: 'auto', arena: 'dach', minutes: 4, limit: 0, keepers: true, cards: true,
-  balance: true, replay: true, level: 1, n0: 2, n1: 2,
+  balance: true, ups: true, replay: true, level: 1, n0: 2, n1: 2,
 };

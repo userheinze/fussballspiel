@@ -61,7 +61,7 @@ export function botInput(sim, i, m) {
     const lead = clamp(d / 10, 0, 0.6);
     go(owner.x + owner.vx * lead + ux / ul * 0.7, owner.z + owner.vz * lead + uz / ul * 0.7, d > 2, 0.1);
     if (d < 1.7 && m.think <= 0 && !owner.hold) {
-      m.think = L.react + 0.25 + Math.random() * 0.6;
+      m.think = L.react + 0.6 + Math.random() * 0.9;
       const bait = owner.st === ST.SKILL;
       if (Math.random() < L.tackle && !(bait && sim.cfg.level === 2)) { o.b |= B.TACKLE; o.mx = (owner.x + owner.vx * 0.1 - p.x) / d; o.mz = (owner.z + owner.vz * 0.1 - p.z) / d; if (hyp(p.vx, p.vz) > 7 && Math.random() < 0.7) o.b &= ~B.TACKLE; }
     }

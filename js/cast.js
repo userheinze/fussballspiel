@@ -1,0 +1,27 @@
+// Die Figuren: Körpermaße, Stärken und Eigenheiten. Werte 0 bis 99.
+export const STATS = [['tempo', 'Tempo'], ['schuss', 'Schuss'], ['technik', 'Technik'], ['pass', 'Passen'], ['abwehr', 'Abwehr'], ['kraft', 'Kraft'], ['halten', 'Halten']];
+export const TEAMC = [{ rim: '#ff8a3a', edge: '#ff7a24' }, { rim: '#58c8ff', edge: '#38b6ff' }];
+export const CAST = {
+  kofi: { name: 'Kofi', role: 'Stoßstürmer', foot: 'links', h: 1.08, num: 11, col: '#ff8a2b', s: [72, 92, 64, 58, 48, 74, 40], perk: ['Volle Höhe', 'Volleys, Kopfbälle und Fallrückzieher sind 15 % härter.'], bio: 'Trägt die Brille auch nachts. Gegen das Flutlicht, sagt er. Gegen Blickkontakt, sagt Zora.',
+    J: {"sh": [0.178, 1.455, -0.012], "el": [0.317, 1.2177, -0.02], "wr": [0.4459, 0.9977, 0.0], "hd": [0.4914, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  zora: { name: 'Zora', role: 'Flügel', foot: 'rechts', h: 0.97, num: 7, col: '#ff4f8f', s: [90, 68, 95, 72, 42, 38, 35], perk: ['Tänzerin', 'Tricks kosten halb so viel Ausdauer und kommen schneller wieder.'], bio: 'Hat mal einen Verteidiger so ausgetanzt, dass der seitdem Yoga macht.',
+    J: {"sh": [0.1566, 1.455, -0.012], "el": [0.2957, 1.2177, -0.02], "wr": [0.4246, 0.9977, 0.0], "hd": [0.4701, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  bruno: { name: 'Bruno', role: 'Abwehrkante', foot: 'rechts', h: 1.05, num: 4, col: '#e23b3f', s: [52, 76, 46, 54, 92, 97, 70], perk: ['Wand', 'Lässt sich nicht wegrempeln. Wer es versucht, stolpert selbst.'], bio: 'Bringt Kuchen mit. Grätscht trotzdem. Entschuldigt sich beim Kuchen.',
+    J: {"sh": [0.2136, 1.455, -0.012], "el": [0.3526, 1.2177, -0.02], "wr": [0.4815, 0.9977, 0.0], "hd": [0.527, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  yuki: { name: 'Yuki', role: 'Balldiebin', foot: 'links', h: 0.94, num: 9, col: '#c9a6ff', s: [88, 60, 82, 70, 84, 40, 52], perk: ['Taschendiebin', 'Balleroberungen reichen weiter und klappen auch von schräg hinten.'], bio: 'Leise Schritte, laute Tore. Niemand hat je gesehen, wie sie kommt.',
+    J: {"sh": [0.1495, 1.455, -0.012], "el": [0.2885, 1.2177, -0.02], "wr": [0.4175, 0.9977, 0.0], "hd": [0.463, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  mika: { name: 'Mika', role: 'Spielmacher', foot: 'rechts', h: 1.0, num: 10, col: '#19c2ae', s: [74, 74, 80, 94, 58, 54, 45], perk: ['Laserpass', 'Pässe sind schneller und finden den Laufweg genauer.'], bio: 'Sieht Lücken, die es noch gar nicht gibt. Verpasst dafür jede Straßenbahn.',
+    J: {"sh": [0.178, 1.455, -0.012], "el": [0.317, 1.2177, -0.02], "wr": [0.4459, 0.9977, 0.0], "hd": [0.4914, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  rosa: { name: 'Rosa', role: 'Dauerläuferin', foot: 'rechts', h: 0.98, num: 8, col: '#5aa0ff', s: [80, 70, 70, 76, 74, 66, 48], perk: ['Zweite Lunge', 'Ein Drittel mehr Ausdauer beim Sprinten.'], bio: 'Kommt zu Fuß aus dem Nachbarort. Geht danach auch wieder zu Fuß zurück.',
+    J: {"sh": [0.1816, 1.455, -0.012], "el": [0.3206, 1.2177, -0.02], "wr": [0.4495, 0.9977, 0.0], "hd": [0.495, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  heinz: { name: 'Heinz', role: 'Altmeister', foot: 'links', h: 0.98, num: 66, col: '#7fd06a', s: [45, 86, 84, 88, 60, 58, 62], perk: ['Bananenflanke', 'Seine Schüsse drehen sich um die Hälfte stärker ein.'], bio: 'Spielt seit 1961 auf diesem Platz. Der Platz ist jünger.',
+    J: {"sh": [0.178, 1.455, -0.012], "el": [0.317, 1.2177, -0.02], "wr": [0.4459, 0.9977, 0.0], "hd": [0.4914, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  dunja: { name: 'Dunja', role: 'Torhüterin', foot: 'rechts', h: 1.04, num: 1, col: '#ffb52e', s: [66, 62, 56, 70, 80, 78, 96], perk: ['Katze', 'Hechtet weiter und hält härtere Schüsse fest.'], bio: 'Fängt alles. Bälle, Vögel, einmal ein Fahrrad.',
+    J: {"sh": [0.1887, 1.455, -0.012], "el": [0.3277, 1.2177, -0.02], "wr": [0.4566, 0.9977, 0.0], "hd": [0.5021, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  fuchs: { name: 'Fuchs', role: 'Konterspieler', foot: 'rechts', h: 1.0, num: 13, col: '#ff7a2e', s: [96, 74, 78, 60, 50, 46, 44], perk: ['Nachbrenner', 'Vollgas lädt doppelt so schnell nach.'], bio: 'Wohnt offiziell hinter dem Altglas. Zahlt keine Miete, aber Vorlagen.',
+    J: {"sh": [0.1709, 1.455, -0.012], "el": [0.3099, 1.2177, -0.02], "wr": [0.4388, 0.9977, 0.0], "hd": [0.4843, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+  gecko: { name: 'Gecko', role: 'Freigeist', foot: 'links', h: 1.0, num: 3, col: '#58d06a', s: [78, 66, 90, 68, 68, 50, 82], perk: ['Klebefuß', 'Der Ball bleibt enger am Fuß und lässt sich schwerer klauen.'], bio: 'Kann Wände hochlaufen, darf es laut Hausordnung aber nicht.',
+    J: {"sh": [0.1638, 1.455, -0.012], "el": [0.3028, 1.2177, -0.02], "wr": [0.4317, 0.9977, 0.0], "hd": [0.4772, 0.9201, 0.01], "hip": [0.098, 0.955, 0.0], "kn": [0.118, 0.525, 0.012], "an": [0.128, 0.105, -0.022]} },
+};
+export const IDS = Object.keys(CAST);
+export const statOf = (id, k, up) => Math.min(99, CAST[id].s[STATS.findIndex(s => s[0] === k)] + (up && up[k] || 0));
