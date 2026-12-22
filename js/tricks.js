@@ -24,41 +24,17 @@ export function curve(K, t, i) { // weiche Kurve durch die Stützpunkte
   const tan = j => { const A = K[j - 1], B = K[j + 1]; return A && B ? (B[i] - A[i]) / (B[0] - A[0]) : 0; }, h = K[k + 1][0] - K[k][0], u = (t - K[k][0]) / h, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * K[k][i] + (u3 - 2 * u2 + u) * tan(k) * h + (3 * u2 - 2 * u3) * K[k + 1][i] + (u3 - u2) * tan(k + 1) * h;
 }
 export const trickOf = p => TRICKS[abs(p.sk || 0)];
-export const safe = p => { const T = trickOf(p); return !!(T && T.inv && p.st === 5 && p.t > T.inv[0] && p.t < T.inv[1] * (0.86 + 0.18 * p.S.technik) + (p.S.id === 'tottimax' ? 0.07 : 0)); };
+// Schutz vor Zugriffen. tf: Trickmüdigkeit, wer nur noch zaubert, wird berechenbar.
+export const safe = p => { const T = trickOf(p), f = p.tf || 0; return !!(T && T.inv && p.st === 5 && p.t > T.inv[0] + 0.05 * f && p.t < T.inv[1] * (0.82 + 0.18 * p.S.technik) * (1 - 0.38 * f) + (p.S.id === 'tottimax' ? 0.06 : 0)); };
 
-// Muster des rechten Sticks (oder Trick-Taste + Laufrichtung), alles relativ zur Blickrichtung der Figur.
-// feed(vor, seite, l1, r1, jetzt) liefert die Nummer des Tricks, negativ für links, sonst 0.
-export class Gesten {
-  constructor() { this.reset(); }
-  reset() { this.on = false; this.path = []; this.wait = null; this.t0 = 0; this.busy = false; this.last = 0; }
-  feed(f, s, l1, r1, now) {
-    const m = hyp(f, s); let out = 0; if (m > 0.62 && !this.on) this.l1 = l1; else if (this.on) this.l1 = l1 = l1 || this.l1;
-    if (m > 0.62) {
-      const o = ((Math.round(Math.atan2(s, f) / (PI / 4)) % 8) + 8) % 8; // 0 vor, 2 rechts, 4 zurück, 6 links
-      if (!this.on) { this.on = true; this.path = [o]; this.t0 = now; this.busy = false; this.hold = now; } else if (this.path[this.path.length - 1] !== o) { this.path.push(o); this.hold = now; }
-      if (!this.busy) {
-        const P = this.path, r = this.rot(P);
-        if (abs(r) >= 6) { this.busy = true; this.wait = null; return TK.roulette * (r > 0 ? 1 : -1); }
-        if (P.length === 1 && (o === 2 || o === 6) && !this.wait && now - this.hold > 190) { this.busy = true; return TK.roller * (o === 2 ? 1 : -1); }
-      }
-    } else if (m < 0.35 && this.on) { this.on = false; if (!this.busy) out = this.end(l1, r1, now); this.path = []; }
-    if (!out && !this.on && this.wait && now - this.wait.t > 210) { const w = this.wait; this.wait = null; out = this.single(w); }
-    return out;
-  }
-  rot(P) { let r = 0; for (let i = 1; i < P.length; i++) { let d = P[i] - P[i - 1]; if (d > 4) d -= 8; if (d < -4) d += 8; if (abs(d) === 4) return 0; r += d; } return r; }
-  single(w) { return w.seq === 'v' ? (w.l1 ? TK.tunnel : TK.vorlegen) : w.seq === 'z' ? (w.l1 ? TK.lupfer : TK.zurueck) : w.seq === 'zv' ? TK.lupfer : 0; }
-  end(l1, r1, now) {
-    const P = this.path, a = P[0], z = P[P.length - 1], r = this.rot(P), side = o => o >= 1 && o <= 3 ? 1 : o >= 5 ? -1 : 0, card = o => o === 0 || o === 7 && 0 ? 'v' : o === 4 ? 'z' : side(o) > 0 ? 'r' : 'l';
-    if (abs(r) >= 3 && side(a) && side(z) && side(a) !== side(z)) { this.wait = null; return TK.elastico * side(z); }
-    if (abs(r) >= 1 && P.length > 1) {
-      const e = side(z) || side(a); if (e) { const w = this.wait; this.wait = null; void w; if (a === 4 || a === 3 || a === 5) { if (side(z) && z !== a) return TK.cruyff * side(z); } if (a === 0 || a === 1 || a === 7) return (abs(r) >= 3 ? TK.cruyff : TK.uebersteiger) * e; if (z === 4 || z === 3 || z === 5) return TK.cruyff * e; return TK.uebersteiger * -e; }
-    }
-    const c = card(z), w = this.wait && now - this.wait.t < 330 ? this.wait : null; this.wait = null;
-    if (c === 'r' || c === 'l') { const s = c === 'r' ? 1 : -1; if (w && w.seq === 'v') return TK.spin * s; return (l1 ? TK.croqueta : TK.finte) * s; }
-    if (w) { const q = w.seq + c; if (q === 'vz') return TK.hacke; if (q === 'zvv') return TK.regenbogen; if (q === 'zv') { this.wait = { seq: 'zv', t: now, l1 }; return 0; } if (q === 'vv') return TK.vorlegen; }
-    this.wait = { seq: c, t: now, l1: l1 || (w && w.l1) }; return 0;
-  }
-}
-// Für Steuerungsseite und Trickschule: [Trick, Stickmuster, Zusatz]
-export const LISTE = [['finte', '→', 'Kurz zur Seite tippen'], ['uebersteiger', '↑→', 'Von vorn zur Seite rollen'], ['roller', '→…', 'Zur Seite drücken und halten'], ['zurueck', '↓', 'Kurz nach hinten tippen'], ['hacke', '↑ ↓', 'Vor, dann zurück'], ['elastico', '←↓→', 'Halbkreis über hinten'], ['roulette', '↓←↑→', 'Dreiviertelkreis oder mehr'], ['cruyff', '↓→', 'Von hinten zur Seite rollen'], ['spin', '↑ →', 'Vor tippen, dann zur Seite tippen'], ['croqueta', 'L1 + →', 'L1 halten, zur Seite tippen'], ['regenbogen', '↓ ↑ ↑', 'Zurück, vor, vor'], ['lupfer', '↓ ↑', 'Zurück, vor'], ['tunnel', 'L1 + ↑', 'L1 halten, vor tippen'], ['vorlegen', '↑', 'Kurz nach vorn tippen'], ['schussfinte', '○ ✕', 'Schuss antippen, sofort Pass']];
-void min; void max;
+// Trick-Taste halten, dazu eine Aktionstaste. Die Richtung des linken Sticks (aus Sicht der Figur) entscheidet, welcher Trick kommt.
+export const TAFEL = {
+  pass: { mitte: 'roller', vor: 'hacke', seite: 'finte', zurueck: 'zurueck' },
+  lob: { mitte: 'croqueta', vor: 'roulette', seite: 'uebersteiger', zurueck: 'cruyff' },
+  thru: { mitte: 'lupfer', vor: 'regenbogen', seite: 'elastico', zurueck: 'spin' },
+};
+export function richtung(f, s) { if (hyp(f, s) < 0.35) return 'mitte'; const a = abs(Math.atan2(s, f)); return a < 0.62 ? 'vor' : a > 2.15 ? 'zurueck' : 'seite'; }
+// [Trick, Tasten, Richtung, Hinweis]; 'mod' = Trick-Taste
+export const LISTE = [['finte', ['mod', 'pass'], 'seite'], ['uebersteiger', ['mod', 'lob'], 'seite'], ['elastico', ['mod', 'thru'], 'seite'], ['hacke', ['mod', 'pass'], 'vor'], ['roulette', ['mod', 'lob'], 'vor'], ['regenbogen', ['mod', 'thru'], 'vor'], ['zurueck', ['mod', 'pass'], 'zurueck'], ['cruyff', ['mod', 'lob'], 'zurueck'], ['spin', ['mod', 'thru'], 'zurueck'], ['roller', ['mod', 'pass'], 'mitte'], ['croqueta', ['mod', 'lob'], 'mitte'], ['lupfer', ['mod', 'thru'], 'mitte'], ['tunnel', ['mod', 'fin'], ''], ['vorlegen', ['fin', 'fin'], ''], ['schussfinte', ['shoot', 'pass'], '']];
+export const WOHIN = { mitte: 'Stick loslassen', vor: 'geradeaus laufen', seite: 'Stick zur Seite', zurueck: 'Stick nach hinten' };
+void PI; void min; void max;

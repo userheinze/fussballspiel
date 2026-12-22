@@ -29,7 +29,7 @@ export function newPlayer(o) {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, st: 0, t: 0, dur: 0, dx: 1, dz: 0,
     sta: 1, eff: 1, effT: 0, chg: 0, chp: 0, btn: 0, ball: -1, hold: 0, nb: 0, vol: 0, volk: 0,
     kk: 0, lob: 0, pw: 0, cd: 0, abT: 0, abK: 0, gk: 0, pen: 0, em: 0, emT: 0, hit: 0, slip: 0, ay: 0, ap: 0, sd: 0, tired: 0,
-    spd: 1, dph: 0, kq: 0, kqT: 0, tr: 0, ac: 0, yr: 0, sk: 0, tc: 0, wx: 0, wz: 0, bf: 0, bfT: 0, perf: 0, strike: 0, holdT: 0, fouls: 0, box: 0, got: 0,
+    spd: 1, dph: 0, kq: 0, kqT: 0, tr: 0, ac: 0, yr: 0, sk: 0, tf: 0, hard: 0, tc: 0, wx: 0, wz: 0, bf: 0, bfT: 0, perf: 0, strike: 0, holdT: 0, fouls: 0, box: 0, got: 0,
     s: { goals: 0, assists: 0, saves: 0, steals: 0, shots: 0, passes: 0, style: 0, fouls: 0 },
   };
 }
@@ -63,7 +63,7 @@ export function stepPlayer(p, i, dt, env) {
   const F = env.F, S = p.S; let pr = i.b & ~p.btn; const rl = p.btn & ~i.b;
   p.btn = i.b; p.ay = i.ay; p.ap = i.ap; p.strike = 0;
   p.nb = Math.max(0, p.nb - dt); p.vol = Math.max(0, p.vol - dt); p.sd = Math.max(0, p.sd - dt);
-  p.cd = Math.max(0, p.cd - dt); p.slip = Math.max(0, p.slip - dt);
+  p.cd = Math.max(0, p.cd - dt); p.tf = Math.max(0, p.tf - dt * 0.17); p.slip = Math.max(0, p.slip - dt);
   if (p.emT > 0) { p.emT = Math.max(0, p.emT - dt); if (!p.emT) p.em = 0; }
   if (p.abT > 0) p.abT = Math.max(0, p.abT - dt);
   // Zu früh gedrückt? Kurz merken und nachholen, sobald die Figur frei ist.
@@ -132,8 +132,8 @@ export function stepPlayer(p, i, dt, env) {
     } else if (pr & (B.TACKLE | B.SLIDE)) {
       const v = hyp(p.vx, p.vz);
       if (has || (i.b & B.MOD && pr & B.TACKLE)) { if (!p.hold && p.sta > 0.2) { p.sta -= 0.2; dirTo(p, mx, mz, ml); setState(p, ST.SHOVE); } }
-      else if (pr & B.SLIDE || (v > 7.6 * spMul && !(i.b & B.STICK))) { if (ml > 0.2) dirTo(p, mx, mz, ml); else dirTo(p, p.vx, p.vz, v); setState(p, ST.SLIDE); }
-      else { dirTo(p, mx, mz, ml); setState(p, ST.TACKLE); }
+      else if (pr & B.SLIDE) { if (ml > 0.2) dirTo(p, mx, mz, ml); else dirTo(p, p.vx, p.vz, v); setState(p, ST.SLIDE); }
+      else { dirTo(p, mx, mz, ml); p.hard = 1; setState(p, ST.TACKLE); }
     }
     if (p.st !== ST.RUN) { p.chg = p.chp = 0; p.em = p.emT = 0; }
   } else if (p.st === ST.KICK) {
@@ -142,8 +142,9 @@ export function stepPlayer(p, i, dt, env) {
     else if (!p.hit && p.t >= KICK_AT) { p.hit = 1; p.strike = 1; }
     if (p.st === ST.KICK && p.t > 0.27) setState(p, 0);
   } else if (p.st === ST.TACKLE) {
-    const v = p.t < 0.2 ? 8.8 : 2.4; tx = p.dx * v; tz = p.dz * v; acc = p.t < 0.2 ? 75 : 42; face = Math.atan2(p.dz, p.dx);
-    if (p.t > 0.42) setState(p, 0);
+    // Antippen: schneller Stocher. Halten: langer Ausfallschritt mit mehr Reichweite, dafür teurer, wenn er danebengeht.
+    if (p.t < 0.13 && !(i.b & B.TACKLE)) p.hard = 0; const L = p.hard ? 0.30 : 0.19, E = p.hard ? 0.62 : 0.40, v = p.t < L ? 8.8 : 2.2; tx = p.dx * v; tz = p.dz * v; acc = p.t < L ? 75 : 42; face = Math.atan2(p.dz, p.dx);
+    if (p.t > E) { p.hard = 0; setState(p, 0); }
   } else if (p.st === ST.SLIDE) {
     const v = Math.max(0.6, 11.6 - p.t * 14.5); tx = p.dx * v; tz = p.dz * v; acc = 60; face = Math.atan2(p.dz, p.dx);
     if (p.t > 0.92) setState(p, 0);
@@ -177,7 +178,7 @@ export function stepPlayer(p, i, dt, env) {
 }
 function sideOf(p, x, z, l, d) { if (l < 0.3) return d; const s = -Math.sin(p.yaw) * x + Math.cos(p.yaw) * z; return Math.abs(s) < 0.15 ? d : s > 0 ? 1 : -1; }
 function startTrick(p, x, z, l, chain) { // Tricks laufen im Rahmen der Blickrichtung ab
-  const T = TRICKS[Math.abs(p.kq)]; p.kqT = 0; if (!T) return; const c = T.sta * (p.S.id === 'zora' ? 0.5 : 1); if (p.sta < c * 0.6) return; p.sta = Math.max(0, p.sta - c);
+  const T = TRICKS[Math.abs(p.kq)]; p.kqT = 0; if (!T) return; const c = T.sta * (1 + p.tf * 1.3) * (p.S.id === 'zora' ? 0.5 : 1); if (p.sta < c * 0.6) return; p.sta = Math.max(0, p.sta - c); if (T.inv || T.kick === 4 || T.kick === 7) p.tf = Math.min(1, p.tf + (p.S.id === 'zora' ? 0.24 : 0.34));
   p.dx = Math.cos(p.yaw); p.dz = Math.sin(p.yaw); p.chg = p.chp = 0; p.em = p.emT = 0; void chain;
   if (T.kick) { p.kk = T.kick; if (T.kick !== 4 && T.kick !== 5) dirTo(p, x, z, l); p.lob = 0; setState(p, ST.KICK); if (T.kick === 3 || T.kick === 7) { p.strike = 1; p.hit = 1; } return; }
   p.sk = p.kq; setState(p, ST.SKILL);
@@ -216,9 +217,9 @@ function subBall(b, dt, env) {
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   if (b.y < r) {
     b.y = r;
-    if (b.vy < -1.4) { if (b.vy < -3) h |= HIT.ground; b.vy *= -0.6; b.vx *= 0.93; b.vz *= 0.93; } else b.vy = 0;
+    if (b.vy < -1.4) { if (b.vy < -3) h |= HIT.ground; const vn = -b.vy, vt = hyp(b.vx, b.vz), q = vt > 0 ? 1 - Math.min(0.62 * vn, 0.286 * vt) * 0.62 / vt : 1; b.vy = vn * clamp(0.74 - vn * 0.017, 0.5, 0.72); b.vx *= q; b.vz *= q; } // Reibung bremst nur, bis der Ball rollt else b.vy = 0;
     const s = hyp(b.vx, b.vz);
-    if (s > 0) { const f = Math.max(0, s - (1.3 + s * 0.42) * dt * (env.slick ? 0.3 : 1)) / s; b.vx *= f; b.vz *= f; }
+    if (s > 0) { const f = Math.max(0, s - (1.05 + s * 0.37) * dt * (env.slick ? 0.3 : 1)) / s; b.vx *= f; b.vz *= f; }
   }
   if (b.y > CEIL - r) { b.y = CEIL - r; b.vy = -Math.abs(b.vy) * 0.5; }
   const ax = Math.abs(b.x), sx = Math.sign(b.x) || 1;
@@ -297,7 +298,7 @@ export class Sim {
     this.inputs = this.players.map(blankInput);
     this.brains = this.players.map(() => ({}));
     this.balls = Array.from({ length: this.mode.balls }, () => ({ x: 0, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, sp: 0, own: -1, r: BALL_R, fire: 0, last: -1, prev: -1, lastT: 0, wait: 0, shot: 0, passBy: -1 }));
-    this.real = 0; this.objs = []; this.events = []; this.tick = 0;
+    this.press = [-99, -99]; this.rush = [-99, -99]; this.real = 0; this.objs = []; this.events = []; this.tick = 0;
     this.score = [0, 0]; this.time = cfg.minutes * 60; this.ot = 0; this.phase = PH.COUNT; this.pt = 0;
     this.ev = -1; this.evT = 0; this.nextEv = 14; this.nextBox = 5; this.fuse = 0; this.paused = false;
     this.env = { F: this.F, objs: this.objs, frozen: true, speed: 1, slick: false, grav: 1 };
@@ -316,10 +317,11 @@ export class Sim {
   freeBall(b, k = 0.35) {
     if (b.own >= 0) { const p = this.players[b.own]; p.ball = -1; p.hold = 0; p.nb = Math.max(p.nb, k); b.own = -1; }
   }
-  give(i, b) {
+  give(i, b, soft = 0) {
     const p = this.players[i]; if (p.ball >= 0) return false;
     this.freeBall(b);
-    b.own = i; p.ball = this.balls.indexOf(b); b.vx = b.vx * 0.3 + p.vx * 0.5; b.vz = b.vz * 0.3 + p.vz * 0.5; b.vy = Math.min(0, b.vy); b.sp = 0; b.tk = 1; b.fire = 0; b.shot = 0; p.vol = 0; p.holdT = 0; p.got = this.tick;
+    b.own = i; p.ball = this.balls.indexOf(b); { // Erste Berührung: gute Technik tötet den Ball ab, schlechte lässt ihn wegspringen
+      const rx = b.vx - p.vx, rz = b.vz - p.vz, r = hyp(rx, rz), k = soft ? 0.1 : clamp(0.10 + (1 - p.S.technik) * 0.42 + Math.max(0, r - 12) * 0.012 - (p.btn & B.STANCE ? 0.1 : 0), 0.06, 0.42), m = Math.min(1, 5.5 / (r * k || 1)); b.vx = p.vx + rx * k * m; b.vz = p.vz + rz * k * m; b.tk = r > 6 && !soft ? 0 : 1; } b.vy = Math.min(0, b.vy); b.sp = 0; b.fire = 0; b.shot = 0; p.vol = 0; p.holdT = 0; p.got = this.tick;
     this.touch(i, b); return true;
   }
   touch(i, b) {
@@ -379,7 +381,10 @@ export class Sim {
       const p = P[i], inp = p.bot ? botInput(this, i, this.brains[i]) : this.inputs[i], pr = inp.b & ~p.btn;
       stepPlayer(p, inp, dt, this.env);
       if (this.env.frozen || p.pen > 0) continue;
-      if (pr & B.CALL) this.emit('call', { i });
+      if (pr & B.CALL) { this.emit('call', { i }); if (p.ball >= 0) this.sendRun(i); }
+      if (!p.bot && p.ball < 0) { if (inp.b & B.FIN) this.press[p.team] = this.tick; if (inp.b & B.RUSH) this.rush[p.team] = this.tick; } // zweiter Mann, Torwart raus
+      { const m = this.brains[i]; m.jk = p.btn & B.STANCE && p.ball < 0 && p.st === ST.RUN ? Math.min(1, (m.jk || 0) + dt) : Math.max(0, (m.jk || 0) - dt * 3); }
+      if (p.st === ST.TACKLE && p.t <= dt * 0.5) this.shoulder(i);
       if (pr & B.ABIL && this.mode.abil) this.ability(i);
       if (p.strike && p.ball >= 0) this.kickBall(i);
       if (p.t <= dt * 0.5) {
@@ -430,7 +435,7 @@ export class Sim {
       // Schulter an Schulter: weich auseinanderschieben, das aufeinander zu laufende Tempo nach Kraft verteilen
       const Ma = sa * (0.7 + a.S.kraft * 0.6), Mb = sb * (0.7 + b.S.kraft * 0.6), wa = Mb / (Ma + Mb), wb = 1 - wa, nx = dx / d, nz = dz / d, push = (m * slim - d) * (sa === sb ? 0.3 : 0.9);
       a.x -= nx * push * wa; a.z -= nz * push * wa; b.x += nx * push * wb; b.z += nz * push * wb;
-      const vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (vn > 0) { const j = vn * 0.55; a.vx -= nx * j * wa; a.vz -= nz * j * wa; b.vx += nx * j * wb; b.vz += nz * j * wb; }
+      const vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; if (vn > 0) { const j = vn * (a.team !== b.team && ((a.btn & B.STANCE && b.ball >= 0) || (b.btn & B.STANCE && a.ball >= 0)) ? 1.0 : 0.55); a.vx -= nx * j * wa; a.vz -= nz * j * wa; b.vx += nx * j * wb; b.vz += nz * j * wb; }
       if (sa !== sb && a.team !== b.team && !this.env.frozen) this.knock(sa > sb ? j : i, sa > sb ? i : j, 6);
       boundPlayer(a, this.env); boundPlayer(b, this.env);
     }
@@ -449,33 +454,49 @@ export class Sim {
     } else if (this.cfg.cards && p.fouls === 2) this.emit('yellow', { i: by });
     else this.emit('foul', { i: by, v: i });
   }
+  sendRun(i) { // Mitspieler in die Tiefe schicken
+    const p = this.players[i], s = sgn(p.team); let best = -1, bs = -99; this.players.forEach((q, j) => { if (j === i || !q.bot || q.kb || q.team !== p.team || q.pen > 0) return; const v = s * (q.x - p.x) - Math.abs(q.z - p.z) * 0.2; if (v > bs) { bs = v; best = j; } }); if (best >= 0) this.brains[best].go = 1.9;
+  }
+  shoulder(i) { // Zugriff beim Nebeneinanderlaufen wird zum Schultereinsatz
+    const p = this.players[i], v = hyp(p.vx, p.vz); if (v < 3.8) return;
+    for (const q of this.players) { if (q.team === p.team || q.ball < 0 || q.hold || q.pen > 0) continue; const dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz), w = hyp(q.vx, q.vz); if (d > 1.45 || w < 3) continue;
+      const same = (p.vx * q.vx + p.vz * q.vz) / (v * w), ahead = (dx * p.vx + dz * p.vz) / (d * v || 1); if (same > 0.7 && Math.abs(ahead) < 0.72) { p.dx = dx / (d || 1) * 0.55 + p.vx / v * 0.83; p.dz = dz / (d || 1) * 0.55 + p.vz / v * 0.83; const l = hyp(p.dx, p.dz); p.dx /= l; p.dz /= l; p.hard = 0; setState(p, ST.SHOVE); this.brains[i].soft = 1; return; } }
+  }
   duels() {
     const P = this.players;
     for (let i = 0; i < P.length; i++) {
-      const p = P[i]; if (p.hit || p.pen > 0) continue;
-      const act = p.st === ST.TACKLE ? p.t < 0.27 : p.st === ST.SLIDE ? p.t < 0.55 : p.st === ST.SHOVE ? p.t < 0.22 : false;
+      const p = P[i], mi = this.brains[i]; if (p.st !== ST.SHOVE) mi.soft = 0; if (p.hit || p.pen > 0) continue;
+      const act = p.st === ST.TACKLE ? p.t < (p.hard ? 0.36 : 0.25) : p.st === ST.SLIDE ? p.t < 0.55 : p.st === ST.SHOVE ? p.t < 0.22 : false;
       if (!act) continue;
-      const yk = p.S.id === 'yuki', reach = (p.st === ST.TACKLE ? 1.22 + p.S.abwehr * 0.38 + (yk ? 0.2 : 0) : p.st === ST.SLIDE ? 1.0 + p.S.abwehr * 0.2 : 1.35) * scaleOf(p);
+      const yk = p.S.id === 'yuki', long = p.hard && p.t > 0.13 ? 0.42 : 0, reach = (p.st === ST.TACKLE ? 1.24 + p.S.abwehr * 0.40 + long + (yk ? 0.2 : 0) : p.st === ST.SLIDE ? 1.05 + p.S.abwehr * 0.25 : 1.35) * scaleOf(p);
       for (let j = 0; j < P.length; j++) {
         const q = P[j]; if (q.team === p.team || q.pen > 0 || q.st === ST.DOWN || q.y > 0.7) continue;
-        const qb = q.ball >= 0 && !q.hold ? this.balls[q.ball] : null, dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz), db = qb && p.st !== ST.SHOVE ? hyp(qb.x - p.x, qb.z - p.z) + 0.25 : 9; if (Math.min(d, db) > reach + 0.5 * (scaleOf(q) - 1)) continue;
+        const open = q.ball >= 0 && this.tick - (this.brains[j].tend || -99) < 20 ? 0.24 : 0; // direkt nach einem Trick liegt der Ball offen
+        const qb = q.ball >= 0 && !q.hold ? this.balls[q.ball] : null, dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz), db = qb && p.st !== ST.SHOVE ? hyp(qb.x - p.x, qb.z - p.z) + 0.25 - open : 9; if (Math.min(d, db) > reach + 0.5 * (scaleOf(q) - 1)) continue;
         if (d > 0.5 && db > reach && (dx * p.dx + dz * p.dz) / d < (yk ? -0.2 : 0.25)) continue;
         const has = q.ball >= 0;
-        if (p.st === ST.TACKLE && (!has || q.hold || this.tick - q.got < 44)) continue;
+        if (p.st === ST.TACKLE && (!has || q.hold || this.tick - q.got < 26)) continue;
         if (q.abT > 0 && q.abK === 7) continue; // Geist
-        if (safe(q)) {
-          setState(p, ST.STUN, 0.75); this.style(j, 3, 'AUSGETANZT'); this.emit('juke', { i: j, v: i }); break;
+        if (safe(q)) { // ausgetanzt. Wer sauber gestellt hat, kommt schneller wieder hoch
+          const read = (mi.jk || 0) > 0.25; setState(p, ST.STUN, (read ? 0.26 : 0.52) + (p.hard ? 0.16 : 0)); p.hard = 0; this.style(j, 3, 'AUSGETANZT'); this.emit('juke', { i: j, v: i }); break;
         }
         if (scaleOf(q) > 1 && scaleOf(p) === 1) { setState(p, ST.STUN, 0.5); break; }
         p.hit = 1; const fx = Math.cos(q.yaw), fz = Math.sin(q.yaw);
         if (p.st === ST.TACKLE) {
-          if (q.btn & B.STANCE && !(yk && Math.random() < 0.4) && d > 0 && (fx * -dx + fz * -dz) / d < -0.1) { setState(p, ST.STUN, 0.35); this.emit('shield', { i: j }); break; }
-          const b = this.balls[q.ball]; this.freeBall(b, 0.55); setState(q, ST.STUN, 0.32); q.chg = q.chp = 0; this.give(i, b); p.effT = 0.45; if (p.t < 0.3) setState(p, 0); p.s.steals++; this.style(i, 2, 'GEKLAUT'); this.emit('steal', { i, v: j });
+          if (q.btn & B.STANCE && !(yk && Math.random() < 0.4) && d > 0 && (fx * -dx + fz * -dz) / d < -0.1) { setState(p, ST.STUN, 0.3); p.vx *= 0.3; p.vz *= 0.3; q.sta = Math.max(0, q.sta - 0.12); this.emit('shield', { i: j }); break; }
+          const b = this.balls[q.ball], hard = p.hard && p.t > 0.13, back = fx * p.dx + fz * p.dz > 0.8; if (hard && back && Math.random() < 0.45) { this.knock(j, i, 3.4, 0.7); this.foul(i, j); break; } // von hinten durchgezogen
+          const win = clamp(0.60 + (p.S.abwehr - q.S.technik) * 0.55 + (hard ? 0.16 : 0) + (open ? 0.15 : 0) + ((mi.jk || 0) > 0.25 ? 0.12 : 0), 0.3, 0.95); this.freeBall(b, 0.45); setState(q, ST.STUN, hard ? 0.36 : 0.24); q.chg = q.chp = 0; p.s.steals++;
+          if (Math.random() < win) { this.give(i, b, 1); p.effT = 0.4; if (p.t < 0.36) setState(p, 0); this.style(i, 2, open ? 'GELESEN' : 'GEKLAUT'); this.emit('steal', { i, v: j }); }
+          else { const a = Math.atan2(p.dz, p.dx) + (Math.random() - 0.5) * 1.9, w = 5 + Math.random() * 3.5; b.vx = Math.cos(a) * w; b.vz = Math.sin(a) * w; b.vy = Math.random() < 0.3 ? 2.4 : 0.4; p.nb = 0.1; this.touch(i, b); this.style(i, 1, 'WEGGESPITZELT'); this.emit('hit', { h: 1, v: 9, x: b.x, y: b.y, z: b.z }); } // Ball springt frei
         } else if (p.st === ST.SLIDE) {
           const behind = fx * p.dx + fz * p.dz > 0.72, bi = q.ball;
           this.knock(j, i, 4.5);
           if (bi >= 0) { const b = this.balls[bi]; b.vx = p.dx * 8.5; b.vz = p.dz * 8.5; b.vy = 1.5; this.touch(i, b); }
           if (!has || behind) this.foul(i, j); else { p.s.steals++; this.style(i, 2, 'GRÄTSCHE'); this.emit('steal', { i, v: j }); }
+        } else if (mi.soft) { // Schulter an Schulter: Kraft entscheidet, der Schwächere kommt aus dem Tritt
+          const k = p.S.kraft - q.S.kraft + (Math.random() - 0.5) * 0.5 + 0.14 - (q.S.id === 'bruno' ? 0.3 : 0), nx = dx / (d || 1), nz = dz / (d || 1); this.emit('shove', { i: k > 0 ? i : j, v: k > 0 ? j : i });
+          if (k > 0) { if (has && (k > 0.3 || Math.random() < 0.45 + k)) { const b = this.balls[q.ball]; this.freeBall(b, 0.4); b.vx = q.vx * 0.6 + nx * 2.4; b.vz = q.vz * 0.6 + nz * 2.4; this.style(i, 2, 'ABGEDRÄNGT'); } setState(q, ST.STUN, 0.24 + 0.2 * k); q.vx = q.vx * 0.55 + nx * 4.2; q.vz = q.vz * 0.55 + nz * 4.2; q.chg = q.chp = 0; p.vx *= 0.8; p.vz *= 0.8; }
+          else { setState(p, ST.STUN, 0.22); p.vx = p.vx * 0.5 - nx * 3; p.vz = p.vz * 0.5 - nz * 3; q.vx *= 0.88; q.vz *= 0.88; }
         } else {
           if (has && !(q.btn & B.STANCE) && !(q.S.id === 'bruno' && p.S.id !== 'bruno')) { const b = this.balls[q.ball]; this.freeBall(b, 0.4); b.vx = dx / (d || 1) * 4; b.vz = dz / (d || 1) * 4; b.vy = 2; }
           if (q.S.id === 'bruno' && p.S.id !== 'bruno') { setState(p, ST.STUN, 0.6); p.vx = -p.dx * 6; p.vz = -p.dz * 6; this.emit('shove', { i: j, v: i }); break; }
@@ -484,6 +505,7 @@ export class Sim {
         break;
       }
     }
+    for (let j = 0; j < P.length; j++) { const m = this.brains[j], on = P[j].st === ST.SKILL; if (m.trk && !on) m.tend = this.tick; m.trk = on; }
   }
   trickStyle(i, n) { // Wiederholungen zählen weniger, Abwechslung bringt mehr
     const c = this.brains[i], L = c.tricks || (c.tricks = []), again = L.includes(n); L.push(n); if (L.length > 3) L.shift(); const p = this.players[i], near = this.players.some(q => q.team !== p.team && q.pen <= 0 && hyp(q.x - p.x, q.z - p.z) < 3.4); p.s.style += again || !near ? 0 : 1; if (near && !again) this.style(i, 0);
@@ -625,18 +647,18 @@ export class Sim {
         continue;
       }
       if (p.st === ST.SLIDE && p.t < 0.5 && d < 1.15 && b.y < 0.8) { this.touch(i, b); b.vx = p.dx * 12; b.vz = p.dz * 12; b.vy = 1; p.nb = 0.5; b.shot = 0; this.emit('kick', { i, pw: 0.4 }); return; }
-      const reach = (p.gk ? 1.1 : p.st === ST.TACKLE ? 1.3 : 0.94) * sc, top = (p.gk ? 2.6 : 1.6) * sc;
+      const lauer = !p.gk && p.btn & B.STANCE && p.st === ST.RUN && b.last >= 0 && P[b.last].team !== p.team && v > 6, reach = (p.gk ? 1.1 : p.st === ST.TACKLE ? 1.3 : lauer ? 1.22 + p.S.abwehr * 0.38 : 0.94) * sc, top = (p.gk ? 2.6 : 1.6) * sc;
       if (d < reach && b.y - b.r < top + p.y && d < bd) { bd = d; best = i; }
     }
     if (best < 0) return;
     const p = P[best], rv = hyp(b.vx - p.vx, b.vz - p.vz, b.vy * 0.5), mate = b.last >= 0 && P[b.last].team === p.team;
-    const lim = p.gk ? 15 + p.S.halten * 6 : mate ? 25 : p.btn & B.STANCE ? 18 : 14;
+    const lim = p.gk ? 15 + p.S.halten * 6 : mate ? 25 : p.btn & B.STANCE ? 18 + p.S.abwehr * 5 : 14;
     if (b.fire && v > 20) { const by = b.last; this.touch(best, b); this.knock(best, by >= 0 ? by : best, 6); p.nb = 0.6; b.vx *= 0.8; b.vz *= 0.8; return; }
     if (rv < lim) {
-      const sv = p.gk && b.shot && b.last >= 0 && !mate;
+      const sv = p.gk && b.shot && b.last >= 0 && !mate, ab = !p.gk && !mate && b.last >= 0 && p.btn & B.STANCE && v > 6 && hyp(b.x - p.x, b.z - p.z) > 0.5;
       if (this.give(best, b)) {
         if (p.gk && this.phase === PH.PLAY && !mate) { p.hold = 1; if (sv) { p.s.saves++; this.emit('save', { i: best, c: 1 }); } }
-        this.emit('trap', { i: best });
+        if (ab) { p.s.steals++; this.style(best, 2, 'ABGEFANGEN'); this.emit('steal', { i: best, v: b.prev >= 0 ? b.prev : best }); } this.emit('trap', { i: best });
       }
     } else { // abgeprallt
       const block = b.shot && !mate; this.touch(best, b); p.nb = 0.28; b.shot = 0;

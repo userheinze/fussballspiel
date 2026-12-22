@@ -17,7 +17,7 @@ export function botInput(sim, i, m) {
 function think(sim, i, m) {
   const p = sim.players[i], F = sim.F, L = LEVEL[sim.cfg.level] || LEVEL[1], s = sgn(p.team);
   const o = m.inp || (m.inp = { mx: 0, mz: 0, ay: p.yaw, ap: 0, b: 0 });
-  o.b = 0; o.k = 0; if (m.fool > 0) m.fool -= 1 / 60; if (m.run > 0) m.run -= 1 / 60;
+  o.b = 0; o.k = 0; if (m.go > 0) m.go -= 1 / 60; if (m.fool > 0) m.fool -= 1 / 60; if (m.run > 0) m.run -= 1 / 60;
   if (sim.phase === PH.COUNT || sim.phase === PH.END || p.pen > 0) { o.mx = o.mz = 0; o.ay = p.team ? Math.PI : 0; m.plan = null; if (sim.phase === PH.END && sim.tick % 170 === i * 9) o.b = B.EM1 << (i % 4); return o; }
   if (sim.phase === PH.GOAL) { m.plan = null; const won = 1 - sim.conceded === p.team; o.mx *= 0.9; o.mz *= 0.9; if (sim.pt > 0.4 && sim.pt < 0.45) o.b = won ? (B.EM1 << (i % 3 === 1 ? 2 : 0)) : B.EM4; return o; }
 
@@ -51,6 +51,7 @@ function think(sim, i, m) {
   // Wer ist am nächsten dran? Der jagt, der Rest verteilt sich.
   const eta = q => hyp(b.x + b.vx * 0.35 - q.x, b.z + b.vz * 0.35 - q.z);
   const field = mates.filter(q => !q.kb), rank = m.run > 0 && !owner ? 0 : field.filter(q => eta(q) < eta(p) - (m.chase ? 0.8 : 0)).length;
+  if (rank > 0 && sim.tick - sim.press[p.team] < 12 && owner && owner.team !== p.team && field.filter(q => q.bot && eta(q) < eta(p)).length === 0) return hunt();
   m.chase = rank === 0;
   o.ay = Math.atan2(b.z - p.z, b.x - p.x); o.ap = 0;
   if (owner && owner.team === p.team) return support();
@@ -63,18 +64,7 @@ function think(sim, i, m) {
       if (b.y > 0.7 && b.y < 2.4 && hyp(b.x - p.x, b.z - p.z) < 2 && s * p.x > F.L * 0.35 && Math.random() < 0.08 * L.trick) { aimGoal(0); o.b |= B.SHOOT; }
       return o;
     }
-    // Gegner hat den Ball: zwischen Ball und Tor kommen, dann zugreifen
-    const d = hyp(owner.x - p.x, owner.z - p.z), gx = -s * F.L, ux = gx - owner.x, uz = -owner.z, ul = hyp(ux, uz) || 1;
-    const lead = clamp(d / 10, 0, 0.6);
-    go(owner.x + owner.vx * lead + ux / ul * 0.7, owner.z + owner.vz * lead + uz / ul * 0.7, d > 2, 0.1);
-    if (m.fool > 0) { const l = d || 1, sx = -(owner.z - p.z) / l * (m.foolS || 1), sz = (owner.x - p.x) / l * (m.foolS || 1); o.mx = sx * 0.8; o.mz = sz * 0.8; o.b &= ~B.SPRINT; return o; } // auf die Finte reingefallen
-    if (d < 1.7 && m.think <= 0 && !owner.hold) {
-      m.think = L.react + 0.6 + Math.random() * 0.9;
-      const bait = owner.st === ST.SKILL || m.fool > 0;
-      if (Math.random() < L.tackle && !(bait && sim.cfg.level === 2)) { o.b |= B.TACKLE; o.mx = (owner.x + owner.vx * 0.1 - p.x) / d; o.mz = (owner.z + owner.vz * 0.1 - p.z) / d; if (hyp(p.vx, p.vz) > 7 && Math.random() < 0.7) o.b &= ~B.TACKLE; }
-    }
-    if (d < 5 && sim.mode.abil && Math.random() < 0.012) o.b |= B.ABIL;
-    return o;
+    return hunt();
   }
   // Zweite Reihe: Gegner decken oder Räume zustellen
   const k = rank - 1, tx = clamp(b.x - s * (5 + 3 * k), -F.L + 2.5, F.L - 2.5);
@@ -82,7 +72,24 @@ function think(sim, i, m) {
   if (free && k === 0) go(free.x - s * 1.6, free.z * 0.85 + b.z * 0.15, fd > 6); else go(tx, (k % 2 ? -1 : 1) * F.W * 0.35 + b.z * 0.3, false, 1);
   return o;
 
+  // Gegner hat den Ball: zwischen Ball und Tor kommen, seitlich stellen, im richtigen Moment zugreifen
+  function hunt() {
+    const d = hyp(owner.x - p.x, owner.z - p.z), gx = -s * F.L, ux = gx - owner.x, uz = -owner.z, ul = hyp(ux, uz) || 1, lv = sim.cfg.level, lead = clamp(d / 10, 0, 0.6);
+    const side = ((p.x - owner.x) * ux + (p.z - owner.z) * uz) / ul, gap = d < 3.4 && side > 0.3 ? 1.35 : 0.7; // steht schon torseitig: Abstand halten statt reinrennen
+    go(owner.x + owner.vx * lead + ux / ul * gap, owner.z + owner.vz * lead + uz / ul * gap, d > 2.6 || side < 0, 0.1); o.ay = Math.atan2(owner.z - p.z, owner.x - p.x); if (d < 3.4 && side > 0.3 && lv) { o.b |= B.STANCE; o.b &= ~B.SPRINT; }
+    if (m.fool > 0) { const l = d || 1, sx = -(owner.z - p.z) / l * (m.foolS || 1), sz = (owner.x - p.x) / l * (m.foolS || 1); o.mx = sx * 0.8; o.mz = sz * 0.8; o.b &= ~B.SPRINT; return o; } // auf die Finte reingefallen
+    if (m.keep > 0) { m.keep -= 1 / 60; o.b |= B.TACKLE; return o; }
+    if (d < 2.0 && m.think <= 0 && !owner.hold) {
+      const trick = owner.st === ST.SKILL, late = trick && owner.t > 0.3; m.think = L.react + 0.9 + Math.random() * 1.1;
+      if (trick && lv && !late) { m.think = 0.12; return o; } // Trick abwarten
+      if (Math.random() < L.tackle) { o.b |= B.TACKLE; o.b &= ~B.STANCE; o.mx = (owner.x + owner.vx * 0.12 - p.x) / d; o.mz = (owner.z + owner.vz * 0.12 - p.z) / d; if (d > 1.5 && Math.random() < 0.5) m.keep = 0.2; } else if (side < 0 && d > 1.2 && Math.random() < 0.03 * L.tackle) { o.b |= B.SLIDE; o.mx = (owner.x + owner.vx * 0.2 - p.x) / d; o.mz = (owner.z + owner.vz * 0.2 - p.z) / d; }
+    }
+    if (d < 5 && sim.mode.abil && Math.random() < 0.012) o.b |= B.ABIL;
+    return o;
+  }
+
   function support() {
+    if (m.go > 0) { const z = clamp(p.z + (Math.abs(p.z) < 2 ? (p.id > owner.id ? 1 : -1) * 3 : 0), -F.W + 2, F.W - 2); go(clamp(owner.x + s * 13, -F.L + 3, F.L - 3), z * 0.8, true, 0.8); return o; } // losgeschickt
     const n = field.indexOf(owner) >= 0 ? field.filter(q => q !== owner && q.id < p.id).length : 0;
     if (!m.spot || m.think <= 0) {
       m.think = 0.7 + Math.random() * 0.8;
@@ -163,6 +170,7 @@ function think(sim, i, m) {
       }
     }
     if (!owner && d < F.box + 1.5 && hyp(b.vx, b.vz) < 9 && !foes.some(q => hyp(q.x - b.x, q.z - b.z) < hyp(p.x - b.x, p.z - b.z) - 1)) { go(b.x, b.z, true, 0.1); return o; }
+    if (owner && owner.team !== p.team && sim.tick - sim.rush[p.team] < 10 && !owner.hold) { const k = hyp(owner.x - p.x, owner.z - p.z); go(owner.x + owner.vx * 0.2, owner.z + owner.vz * 0.2, true, 0.1); if (k < 1.9 && m.think <= 0) { m.think = 0.6; o.b |= k > 1.3 ? B.DIVE : B.TACKLE; } return o; }
     if (owner && owner.team !== p.team && d < 5.5 && hyp(owner.x - p.x, owner.z - p.z) < 1.9 && m.think <= 0) { m.think = 0.5 + L.react; o.b |= B.TACKLE; o.mx = (owner.x - p.x); o.mz = (owner.z - p.z); return o; }
     const out = clamp(d * 0.16, 0.7, 2.6); go(gx + dx / d * out, clamp(dz / d * out * 1.15, -F.gw, F.gw), false, 0.15);
     if (owner && owner.team === p.team) o.ay = p.team ? Math.PI : 0;

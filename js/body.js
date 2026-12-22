@@ -142,7 +142,7 @@ export class Figure {
       if (!vol && v.y < 0.05) { const yw = PI / 2 - v.yaw, c = cos(yw), s = sin(yw), S = FIG * this.C.h * this.sc; if (!this.pl || this.pl.t > T) { const x = t[IX.lx], z = t[IX.lz] + 0.02; this.pl = { t: T, x: v.x + (x * c + z * s) * S + v.vx * 0.07, z: v.z + (-x * s + z * c) * S + v.vz * 0.07 }; } this.pl.t = T; const dx = (this.pl.x - v.x) / S, dz = (this.pl.z - v.z) / S, w = 1 - ss(0.13, 0.24, T); t[IX.lx] += (cl(dx * c - dz * s, -0.1, 0.4) - t[IX.lx]) * w; t[IX.lz] += (cl(dx * s + dz * c, -0.5, 0.55) - t[IX.lz]) * w; } // Standbein bleibt neben dem Ball stehen
       return { sig: 'k' + k, rate: 40 }; }
     this.pl = null;
-    if (v.st === ST.TACKLE) { sample(ACT.tackle, T, t); return { sig: 'tk', rate: 34 }; }
+    if (v.st === ST.TACKLE) { sample(ACT.tackle, v.hard ? T * 0.68 : T, t); return { sig: 'tk', rate: 34 }; }
     if (v.st === ST.SLIDE) { sample(ACT.slide, T, t); return { sig: 'sl', rate: 22 }; }
     if (v.st === ST.SHOVE) { sample(ACT.shove, T, t); return { sig: 'sh', rate: 34 }; }
     if (v.st === ST.DASH) { sample(ACT.dash, T, t); this.set('ts', this.tg[IX.ts] + fx * 0.3); return { sig: 'da', rate: 24 }; }
