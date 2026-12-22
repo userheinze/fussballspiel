@@ -4,7 +4,7 @@ export const ACTIONS = [
   ['up', 'Vor', 'KeyW'], ['down', 'Zurück', 'KeyS'], ['left', 'Links', 'KeyA'], ['right', 'Rechts', 'KeyD'],
   ['shoot', 'Schuss (halten)', 'Mouse0'], ['pass', 'Pass', 'Mouse2'], ['mod', 'Lupfen (dazu halten)', 'KeyR'], ['sprint', 'Sprint, doppelt: Vollgas', 'ShiftLeft'], ['stance', 'Abschirmen', 'KeyC'],
   ['push', 'Vorlegen / Ausweichen', 'KeyF'], ['flick', 'Regenbogen-Flick', 'KeyX'], ['tackle', 'Tackling / Rempler', 'KeyE'], ['dive', 'Trick / Hechtsprung', 'Space'], ['abil', 'Superkraft', 'KeyQ'], ['call', '„Hierher!“', 'KeyT'],
-  ['em1', 'Tanzen', 'Digit1'], ['em2', 'LÜGNER!', 'Digit2'], ['em3', 'Muskeln', 'Digit3'], ['em4', 'Heulen', 'Digit4'],
+  ['em1', 'Tanzen', 'Digit1'], ['em2', 'Meckern', 'Digit2'], ['em3', 'Muskeln', 'Digit3'], ['em4', 'Heulen', 'Digit4'],
   ['ballcam', 'Ballkamera', 'KeyB'], ['viewm', 'Ego / Verfolger', 'KeyV'], ['score', 'Spielstand', 'Tab'], ['full', 'Vollbild', 'KeyG'], ['menu', 'Menü', 'Escape'],
 ];
 const BIT = { shoot: B.SHOOT, pass: B.PASS, mod: B.MOD, sprint: B.SPRINT, stance: B.STANCE, push: B.PUSH, flick: B.PUSH | B.MOD, tackle: B.TACKLE, dive: B.DIVE, abil: B.ABIL, call: B.CALL, em1: B.EM1, em2: B.EM2, em3: B.EM3, em4: B.EM4 };

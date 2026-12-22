@@ -113,7 +113,7 @@ export class Stage {
     this.pm.count = n; this.pm.instanceMatrix.needsUpdate = true; this.pm.instanceColor.needsUpdate = true;
     if (this.arena.pitch.material.uniforms.uSlick) { const u = this.arena.pitch.material.uniforms.uSlick; u.value += ((view.ev === 3 ? 1 : 0) - u.value) * Math.min(1, dt * 4); }
     for (const nm of this.arena.nets) nm.uniforms.uHit.value.w *= Math.exp(-dt * 3.5);
-    const vb = view.balls.find(b => b.y > -1) || { x: 0, z: 0 }; this.evt.x = vb.x; this.evt.z = vb.z; this.evt.score = view.score; this.arena.update(now, dt, this.evt); this.evt.hit = this.evt.goal = this.evt.bell = 0;
+    const vb = view.balls.find(b => b.y > -1) || { x: 0, z: 0 }; this.evt.x = vb.x; this.evt.z = vb.z; this.evt.score = view.score; this.arena.update(now, dt, this.evt); this.evt.hit = this.evt.goal = 0;
     this.shake *= Math.exp(-dt * 7); if (this.shake > 0.002) { const s = this.shake; this.cam.position.x += Math.sin(now * 61) * s * 0.12; this.cam.position.y += Math.sin(now * 73) * s * 0.12; this.cam.rotateZ(Math.sin(now * 53) * s * 0.012); }
     this.cam.updateMatrixWorld(); this.r.render(this.scene, this.cam);
   }

@@ -6,7 +6,7 @@ export const LOOK = {
   dach: { sunC: [1.1, 1.01, 0.9], shade: '#6d5a9e', fog: '#d9846a', fogR: [60, 280], light: [-0.75, 0.72, 0.42], big: [-0.55, -0.83, 0.62, 1], pitch: { a: '#b9574a', b: '#d98a5a', c: '#5b3a6b', d: '#f0c98a', line: '#fff0d6', kind: 0 },
     sky: { top: '#3a3f7e', mid: '#c96f78', low: '#ffc27a', sun: '#fff0c0', sunDir: [0.86, 0.2, 0.3], sunR: 0.2, cloud: '#ffd2a8', clouds: 1 }, board: '#5a3f55', fence: '#2b2540', op: 0.42, ads: ['BOLZWERK', 'KABEL & CO.', 'TAUBENALARM', 'DACHPAPPE DIETER', 'RUHE AB 22 UHR'] },
   bar: { sunC: [1.14, 1.02, 0.84], shade: '#4f3f86', fog: '#241532', fogR: [45, 150], light: [0.3, 1, 0.25], big: [1, 0, 99, 0], pitch: { a: '#1f6b52', b: '#2b8262', c: '#d9b25a', d: '#a83236', line: '#f3dfae', kind: 1 },
-    sky: { top: '#130c22', mid: '#2c1534', low: '#4a1f3c', sun: '#000000', sunDir: [0, 1, 0], sunR: 0, cloud: '#000000', clouds: 0 }, board: '#5a2f26', fence: '#d9b25a', op: 0.35, ads: ['ZUM LÜGNER', 'HIER WIRD NIE BESCHISSEN', 'ANSCHREIBEN VERBOTEN', 'EHRLICHES BIER', 'WER LÜGT, ZAHLT'] },
+    sky: { top: '#130c22', mid: '#2c1534', low: '#4a1f3c', sun: '#000000', sunDir: [0, 1, 0], sunR: 0, cloud: '#000000', clouds: 0 }, board: '#5a2f26', fence: '#d9b25a', op: 0.35, ads: ['ZUR ECKKNEIPE', 'FRISCH GEZAPFT', 'ANSCHREIBEN VERBOTEN', 'EHRLICHES BIER', 'LETZTE RUNDE'] },
   bad: { sunC: [1.1, 1.05, 0.94], shade: '#3f6f8f', fog: '#c5e6e2', fogR: [80, 320], light: [0.62, 0.9, -0.5], big: [0.62, -0.78, 0.48, 1], pitch: { a: '#63aca6', b: '#3f8a8a', c: '#e07a4a', d: '#f0e2c0', line: '#f6f3e6', kind: 2 },
     sky: { top: '#3f86bd', mid: '#8fc7d6', low: '#f2ead0', sun: '#fff7d8', sunDir: [0.55, 0.62, -0.5], sunR: 0.09, cloud: '#fffaf0', clouds: 1 }, board: '#ffffff', fence: '#ffffff', op: 0.3, ads: ['FREIBAD SÜD'] },
 };
@@ -204,19 +204,17 @@ function bar(g, F, root, an, rnd, low) {
   die(F.L * 0.5, Z - 3, 3.4, 0.4); die(F.L * 0.5 + 4.2, Z - 2, 2.6, 1.1); die(-F.L - 3.8, -F.W * 0.6, 3, 0.8);
   // Spielkarten, an die Krüge gelehnt und als Fächer
   const card = (x, y, z, r, t, c, s = 1) => { const m = textPlane(t, 3 * s, 4.4 * s, '#fffaf0', c, 230), bk = new Geo(); bk.add(prim.box(3.25 * s, 4.65 * s, 0.06), '#d92f3a', [0, 0, -0.06]); m.add(bk.mesh(1)); m.position.set(x, y, z); m.rotation.set(...r); root.add(m); };
-  card(-F.L * 0.1, 2.1, Z - 2.2, [-0.25, Math.PI + 0.15, 0.06], 'A\n♠', INK); card(-F.L * 0.1 + 2.9, 2.0, Z - 2.0, [-0.25, Math.PI - 0.1, -0.1], 'K\n♥', '#d92f3a'); card(-F.L * 0.1 + 5.6, 1.9, Z - 2.1, [-0.25, Math.PI - 0.25, -0.2], '?\n?', '#7a3b9c');
+  card(-F.L * 0.1, 2.1, Z - 2.2, [-0.25, Math.PI + 0.15, 0.06], 'A\n♠', INK); card(-F.L * 0.1 + 2.9, 2.0, Z - 2.0, [-0.25, Math.PI - 0.1, -0.1], 'K\n♥', '#d92f3a'); card(-F.L * 0.1 + 5.6, 1.9, Z - 2.1, [-0.25, Math.PI - 0.25, -0.2], '10\n♣', INK);
   card(F.L + 4.4, 2, F.W * 0.45, [0, -Math.PI / 2, 0.05], 'Q\n♦', '#d92f3a'); card(-F.L - 4.4, 2, F.W * 0.5, [0, Math.PI / 2, -0.05], 'J\n♣', INK);
   // Kerze, Aschenbecher, Schnapsglas, Chips
   g.add(prim.lathe([[0, 0], [1.5, 0], [1.6, 0.4], [0.9, 0.5], [0.9, 4], [0, 4.1]], 12), '#fff0cf', [-F.L - 4, 0, 0], { col: (x, y) => y < 0.45 ? '#ffc93c' : '#fff0cf' }); const fl = new Geo(); fl.add(prim.lathe([[0, 0], [0.32, 0.35], [0.2, 0.9], [0, 1.6]], 8, false), '#ffd34d', [0, 0, 0], { em: 1 }); const fm = fl.mesh(0); fm.position.set(-F.L - 4, 4.2, 0); root.add(fm); an.push(t => { fm.scale.set(1 + Math.sin(t * 17) * 0.1, 1 + Math.sin(t * 11) * 0.18, 1); fm.rotation.z = Math.sin(t * 6) * 0.12; });
   for (const [x, z, n] of [[F.L + 3.6, 1.5, 6], [F.L + 5.6, 3, 9], [-F.L * 0.8, -Z + 2.6, 7], [F.L * 0.7, -Z + 2.4, 5], [F.L * 0.7 + 2.2, -Z + 2.6, 9]]) for (let k = 0; k < n; k++) g.add(prim.cyl(0.95, 0.95, 0.24, 14), ['#d92f3a', '#fff3dc', '#2f7df6', '#ffc93c'][(k + n) % 4], [x + (rnd() - 0.5) * 0.18, k * 0.25, z + (rnd() - 0.5) * 0.18]);
-  // Glocken über den Toren: Treffer lohnt sich
-  for (const sx of [-1, 1]) { const b = new Geo(); b.add(prim.lathe([[0.62, 0], [0.5, 0.18], [0.4, 0.6], [0.22, 0.85], [0, 0.92]], 14, false), '#ffc93c', [0, -0.9, 0]); b.add(prim.ball(0.13, 8, 6), INK, [0, -0.94, 0]); b.add(prim.torus(0.12, 0.03, 10, 5), INK, [0, 0.08, 0]); const m = b.mesh(1.1); m.position.set(sx * (F.L + 0.12), F.gh + 1.75, 0); root.add(m); m.userData.bell = 0; g.add(prim.box(0.12, 0.12, 1.6), '#8a4a30', [sx * (F.L + 0.2), F.gh + 1.9, 0]); g.add(prim.box(0.12, 1.9, 0.12), '#8a4a30', [sx * (F.L + 0.2), F.gh + 0.95, -0.75]); g.add(prim.box(0.12, 1.9, 0.12), '#8a4a30', [sx * (F.L + 0.2), F.gh + 0.95, 0.75]); an.push((t, dt, b2) => { if (b2 && b2.bell && Math.sign(b2.bell) === sx) m.userData.bell = 1; m.userData.bell *= Math.exp(-dt * 1.3); m.rotation.x = Math.sin(t * 13) * m.userData.bell * 0.9; }); }
   // Lampe
   g.add(prim.lathe([[7.5, 0], [2.2, 4], [1, 4.4], [1, 5], [0, 5]], 18), '#1f8a6a', [0, 24, 0]); g.add(prim.cyl(6.9, 6.9, 0.2, 18), '#fff2b8', [0, 24.1, 0], { em: 1 }); g.add(prim.cyl(0.15, 0.15, 40, 5), INK, [0, 29, 0]);
   { const m = new THREE.Mesh(new THREE.CylinderGeometry(7, X * 0.98, 25, 28, 1, true), beamMat('#ffcf8a', 0.26)); m.position.set(0, 12, 0); m.renderOrder = 6; root.add(m); }
   // Theke mit Flaschen
   const shelf = -Z - 42; g.add(prim.box(130, 60, 3), '#4a2040', [0, -8, shelf - 5]); for (const y of [-6, 6, 17]) { g.add(prim.box(120, 0.8, 5), '#8a4a30', [0, y, shelf]); for (let k = 0; k < (low ? 14 : 26); k++) { const x = -56 + k * (low ? 8.4 : 4.4) + rnd() * 2, h = 5 + rnd() * 3, r = 0.9 + rnd() * 0.5; g.add(prim.lathe([[r, 0], [r, h * 0.55], [r * 0.4, h * 0.72], [r * 0.4, h], [0, h]], 8), ['#37cfc0', '#ff8f6a', '#ffc93c', '#8fd06a', '#d85fa0', '#6a8ff5'][Math.floor(rnd() * 6)], [x, y + 0.4, shelf], { em: 0.45 }); } }
-  { const s = neon('ZUM LÜGNER', 58, 12, '#ff4f7a'); s.position.set(0, 30, shelf + 2); root.add(s); }
+  { const s = neon('ECKKNEIPE', 58, 12, '#ff4f7a'); s.position.set(0, 30, shelf + 2); root.add(s); }
   // Vier Gäste. Sie schauen dem Ball nach.
   const guest = (x, z, col, hat) => {
     const b = new Geo(); b.add(prim.lathe([[13, -24], [12, -4], [10, 3], [4, 8], [3, 10]], 14, false), col, [0, 0, 0]);

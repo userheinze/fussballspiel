@@ -1,5 +1,5 @@
 // Gemeinsame Konstanten: Spielfelder, Modi, Fähigkeiten, Köpfe, Tasten.
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const TICK = 1 / 60;
 
 // Halbe Länge L (x), halbe Breite W (z), halbe Torbreite gw, Torhöhe gh, Strafraumtiefe box, Eckradius R
@@ -16,7 +16,7 @@ export const FIG = 1.26; // Größe der Figuren
 
 export const ARENAS = {
   dach: { name: 'Dachkante', hint: 'Bolzplatz auf dem Plattenbau' },
-  bar: { name: 'Zum Lügner', hint: 'Ein Spieltisch, vier zwielichtige Gäste' },
+  bar: { name: 'Eckkneipe', hint: 'Bolzen auf dem Stammtisch' },
   bad: { name: 'Freibad', hint: 'Leeres Becken, volle Pommestüte' },
 };
 
@@ -25,7 +25,7 @@ export const MODES = {
   super: { name: 'Superkräfte', text: 'Jeder wählt eine Kraft. Tricks laden sie schneller auf.', balls: 1, abil: true },
   chaos: { name: 'Chaos', text: 'Kisten mit Zufallskräften und alle paar Sekunden neue Regeln.', balls: 1, abil: true, chaos: true },
   bombe: { name: 'Bombenball', text: 'Der Ball tickt. Wenn er hochgeht, kassiert die Hälfte, in der er liegt.', balls: 1 },
-  luege: { name: 'Lügenball', text: 'Drei Bälle, nur einer ist echt. Die falschen quietschen bei harten Schüssen.', balls: 3 },
+  luege: { name: 'Falscher Ball', text: 'Drei Bälle, nur einer zählt. Die falschen quietschen bei harten Schüssen.', balls: 3 },
   mehrball: { name: 'Doppelball', text: 'Zwei Bälle gleichzeitig, ohne Pause nach Toren.', balls: 2 },
 };
 
@@ -51,7 +51,6 @@ export const CHAOS = [
 export const HEADS = [
   { id: 'mika', name: 'Mika' }, { id: 'zora', name: 'Zora' }, { id: 'bruno', name: 'Bruno' }, { id: 'yuki', name: 'Yuki' },
   { id: 'kofi', name: 'Kofi' }, { id: 'fuchs', name: 'Fuchs' }, { id: 'gecko', name: 'Gecko' }, { id: 'rosa', name: 'Rosa' },
-  { id: 'wuerfel', name: 'Würfel', secret: 'Läute die Glocke im „Zum Lügner“.' },
 ];
 
 export const TEAMS = [
@@ -66,7 +65,7 @@ export const B = {
   ABIL: 256, CALL: 512, EFFORT: 1024, ASSIST: 2048, EM1: 4096, EM2: 8192, EM3: 16384, EM4: 32768,
 };
 
-export const EMOTES = ['Tanzen', 'LÜGNER!', 'Muskeln', 'Heulen'];
+export const EMOTES = ['Tanzen', 'Meckern', 'Muskeln', 'Heulen'];
 
 export const ST = { RUN: 0, KICK: 1, TACKLE: 2, SLIDE: 3, DIVE: 4, SKILL: 5, STUN: 6, DOWN: 7, DASH: 8, SHOVE: 9 };
 export const PH = { COUNT: 0, PLAY: 1, GOAL: 2, END: 3 };

@@ -258,7 +258,7 @@ export class Sim {
     this.balls = Array.from({ length: this.mode.balls }, () => ({ x: 0, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, sp: 0, own: -1, r: BALL_R, fire: 0, last: -1, prev: -1, lastT: 0, wait: 0, shot: 0, passBy: -1 }));
     this.real = 0; this.objs = []; this.events = []; this.tick = 0;
     this.score = [0, 0]; this.time = cfg.minutes * 60; this.ot = 0; this.phase = PH.COUNT; this.pt = 0;
-    this.ev = -1; this.evT = 0; this.nextEv = 14; this.nextBox = 5; this.fuse = 0; this.paused = false; this.bellT = 0;
+    this.ev = -1; this.evT = 0; this.nextEv = 14; this.nextBox = 5; this.fuse = 0; this.paused = false;
     this.env = { F: this.F, objs: this.objs, frozen: true, speed: 1, slick: false, grav: 1 };
     this.balance();
     this.kickoff(Math.random() < 0.5 ? 0 : 1);
@@ -326,7 +326,7 @@ export class Sim {
   }
   step() {
     if (this.paused) return;
-    this.tick++; const dt = TICK; this.pt += dt; this.bellT = Math.max(0, this.bellT - dt); this.setEnv();
+    this.tick++; const dt = TICK; this.pt += dt; this.setEnv();
     if (this.phase === PH.COUNT && this.pt >= 3) { this.phase = PH.PLAY; this.pt = 0; this.env.frozen = false; this.emit('go'); }
     if (this.phase === PH.GOAL && this.pt >= this.goalWait) { if (this.finished()) this.end(); else this.kickoff(this.conceded); }
     if (this.phase === PH.PLAY) this.clock(dt);
@@ -515,7 +515,6 @@ export class Sim {
         const v0 = hyp(b.vx, b.vy, b.vz), h = stepBall(b, dt, this.env);
         if (h) this.emit('hit', { h, v: v0, x: b.x, y: b.y, z: b.z });
         this.contact(b, k);
-        if (this.cfg.arena === 'bar' && this.bellT <= 0 && b.y > F.gh + 0.6 && b.y < F.gh + 2.2 && Math.abs(b.z) < 0.8 && Math.abs(b.x) > F.L - 0.6) { this.bellT = 4; this.emit('bell', { i: b.last, x: b.x }); }
       }
       if (this.phase === PH.PLAY && Math.abs(b.x) > F.L + b.r * 0.8 && Math.abs(b.z) < F.gw && b.y < F.gh) this.goal(k);
     }

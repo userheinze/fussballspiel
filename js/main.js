@@ -15,7 +15,7 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 const set = load('bw.set', { sens: 1, padSens: 1, inv: false, dead: 0.14, fov: 72, sfx: 0.8, music: 0.35, rumble: true, assist: true, q: 'auto', fps: false, cap: 60, fp: false, ballcam: null, tips: true, autofull: false, binds: {}, big: false });
-const prof = load('bw.prof', { name: '', head: pick(HEADS.slice(0, 8)).id, abil: 0, dice: false });
+const prof = load('bw.prof', { name: '', head: pick(HEADS.slice(0, 8)).id, abil: 0});
 if (!HEADS.some(q => q.id === prof.head)) prof.head = 'mika';
 let myId; try { myId = sessionStorage.getItem('bw.id'); if (!myId) sessionStorage.setItem('bw.id', myId = Math.random().toString(36).slice(2, 10)); } catch { myId = Math.random().toString(36).slice(2, 10); }
 vol.sfx = set.sfx; vol.music = set.music;
@@ -71,7 +71,7 @@ const near = (o, v) => o.reduce((a, b) => Math.abs(b[0] - v) < Math.abs(a[0] - v
 
 const QUOTES = {
   mika: ['Ich warm mich nicht auf. Ich bin warm.', 'Pass her, dann passiert was.'], zora: ['Tunnel kostet extra.', 'Guck nicht auf meine Schuhe. Guck auf den Ball.'], bruno: ['Ich grätsche nur aus Liebe.', 'Foul? Das war eine Umarmung.'], yuki: ['Leise laufen, laut treffen.', 'Du warst eben noch schneller.'],
-  kofi: ['Die Brille bleibt auf. Auch nachts.', 'Von hier oben sieht das Tor riesig aus.'], fuchs: ['Schwalbe? Ich bin ein Fuchs.', 'Der Ball gehört dem, der ihn klaut.'], gecko: ['Ich klebe an dir. Wörtlich.', 'Schwanz ab, weiterspielen.'], rosa: ['Kappe rückwärts, Gegner auch.', 'Links antäuschen, rechts lachen.'], wuerfel: ['Alles echt. Ehrenwort.', 'Sechser. Glaub mir einfach.'],
+  kofi: ['Die Brille bleibt auf. Auch nachts.', 'Von hier oben sieht das Tor riesig aus.'], fuchs: ['Schwalbe? Ich bin ein Fuchs.', 'Der Ball gehört dem, der ihn klaut.'], gecko: ['Ich klebe an dir. Wörtlich.', 'Schwanz ab, weiterspielen.'], rosa: ['Kappe rückwärts, Gegner auch.', 'Links antäuschen, rechts lachen.'],
 };
 let bubT = 0, bubI = 0;
 function showTitle() {
@@ -125,7 +125,7 @@ function showSettings() {
 }
 
 // ---------- Lobby ----------
-const headOpts = () => HEADS.filter(q => !q.secret || prof.dice).map(q => [q.id, q.name]);
+const headOpts = () => HEADS.map(q => [q.id, q.name]);
 const meHuman = () => ({ id: myId, name: prof.name, head: prof.head, abil: prof.abil, team: 0 });
 function makeLobby(online) {
   role = online ? 'host' : 'local'; lobby = { code: '', cfg: { ...lastCfg }, humans: [meHuman()], playing: false }; if (online) openRoom(); showLobby();
@@ -330,9 +330,8 @@ function onEvent(e, V) {
     case 'zap': for (let i = 0; i <= 10; i++) { const k = i / 10; stage.burst(e.x0 + (e.x - e.x0) * k, 0.9, e.z0 + (e.z - e.z0) * k, 2, { c: ['#ffc93c', TEAMS[e.team].color], v: 1, up: 1, size: 0.2, life: 0.4 }); } break;
     case 'box': Snd.box(); if (mine) { G.box = e.a + 1; combo(ABILITIES[e.a].name.toUpperCase(), 1); } break;
     case 'chaos': banner(CHAOS[e.e].name, '', 1500, 'var(--blue)'); Snd.box(); break;
-    case 'lie': { banner('GELOGEN!', 'Falscher Ball' + (p ? ', ' + p.name : ''), 1300, '#d85fa0'); stage.burst(e.x, e.y, e.z, 50, { c: ['#d85fa0', '#fffaf0', '#7a3b9c'], v: 6, up: 5, size: 0.2, life: 1 }); Snd.squeak(1); Snd.sad(); break; }
+    case 'lie': { banner('FALSCHER BALL!', p ? 'Pech, ' + p.name : '', 1300, '#d85fa0'); stage.burst(e.x, e.y, e.z, 50, { c: ['#d85fa0', '#fffaf0', '#7a3b9c'], v: 6, up: 5, size: 0.2, life: 1 }); Snd.squeak(1); Snd.sad(); break; }
     case 'drop': Snd.whoosh(0.7); break;
-    case 'bell': { Snd.bell(); stage.evt.bell = e.x; banner('RUNDE AUFS HAUS!', p ? p.name + ' läutet die Glocke' : '', 1900, 'var(--yel)'); stage.burst(e.x * 0.97, 4, 0, 60, { c: ['#ffc93c', '#fff6e2', '#f5a92e'], v: 6, up: 6, life: 2, size: 0.18, flat: 1, drag: 0.97, g: 6 }); cheer(0.8); if (mine && !prof.dice) { prof.dice = true; save('bw.prof', prof); setTimeout(() => toast('Freigeschaltet: Würfelkopf. Wähl ihn in der Lobby.', 5000), 2000); } break; }
     case 'tick': Snd.tick(); break;
     case 'ot': banner('NACHSPIELZEIT', 'Das nächste Tor entscheidet', 2200, 'var(--blue)'); Snd.whistle(2); break;
     case 'boom': { Snd.boom(); stage.shake += 2.4; stage.wave(e.x, e.z, '#ff7a2e', 7); stage.burst(e.x, 0.6, e.z, 120, { c: ['#ff5340', '#ff7a2e', '#ffd34d', '#1f1a3d'], v: 10, up: 9, size: 0.3, life: 1.1 }); banner('BUMM!', 'Punkt für ' + TEAMS[e.team].name, 2000); input.rumble(1, 1, 500); goalFx(e, V, true); break; }
@@ -361,7 +360,7 @@ function hud(V, dt, cine) {
   }
   css('#click', 'display', !cine && input.on && input.src !== 'pad' && !document.pointerLockElement && game.me >= 0 ? 'block' : 'none');
   if (cine) return;
-  V.players.forEach((p, i) => { const e = tagEls[i]; if (!e) return; let bub = G.bub[i] && G.bub[i][1] > now ? G.bub[i][0] : p.em === 2 ? 'LÜGNER!' : ''; const q = stage.project(p.x, p.y + (p.abT > 0 && p.abK === 3 ? 4.6 : 3.15), p.z), far = me ? hyp(p.x - me.x, p.z - me.z) : 0, ghost = p.abT > 0 && p.abK === 7 && me && p.team !== me.team; const on = q.on && !ghost && (i !== game.me || bub) && !(cam.fp && i === game.me); if (e.on !== on) { e.on = on; e.style.display = on ? 'block' : 'none'; } if (!on) return; const k = clamp(1.05 - far * 0.012, 0.7, 1); e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(2)})`; if (e.b !== bub) { e.b = bub; e.u.textContent = bub; e.u.style.display = bub ? 'block' : 'none'; } });
+  V.players.forEach((p, i) => { const e = tagEls[i]; if (!e) return; let bub = G.bub[i] && G.bub[i][1] > now ? G.bub[i][0] : p.em === 2 ? 'EY!' : ''; const q = stage.project(p.x, p.y + (p.abT > 0 && p.abK === 3 ? 4.6 : 3.15), p.z), far = me ? hyp(p.x - me.x, p.z - me.z) : 0, ghost = p.abT > 0 && p.abK === 7 && me && p.team !== me.team; const on = q.on && !ghost && (i !== game.me || bub) && !(cam.fp && i === game.me); if (e.on !== on) { e.on = on; e.style.display = on ? 'block' : 'none'; } if (!on) return; const k = clamp(1.05 - far * 0.012, 0.7, 1); e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(2)})`; if (e.b !== bub) { e.b = bub; e.u.textContent = bub; e.u.style.display = bub ? 'block' : 'none'; } });
   // Pfeil zum Ball, wenn er nicht im Bild ist
   const b = V.balls[0]; let sh = false; if (me && b && b.y > -1 && me.ball < 0 && V.balls.length === 1) { const q = stage.project(b.x, b.y, b.z); if (!q.on) { sh = true; let x = q.nx, y = q.ny; if (q.back) { x = -x; y = -y; } const m = Math.max(Math.abs(x), Math.abs(y)) || 1; x = x / m * 0.86; y = y / m * 0.8; css('#ballarrow', 'transform', `translate(${((x * 0.5 + 0.5) * innerWidth).toFixed(0)}px,${((0.5 - y * 0.5) * innerHeight).toFixed(0)}px) rotate(${Math.atan2(-y * innerHeight, x * innerWidth).toFixed(2)}rad)`); } } css('#ballarrow', 'display', sh ? 'block' : 'none');
   if (now > mapT) { mapT = now + 50; minimap(V); }
