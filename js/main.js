@@ -73,7 +73,7 @@ const kn = a => input.src === 'pad' ? (a === 'dive' ? '' : pk(a)) : keyName(inpu
 const okKey = () => input.src === 'pad' ? PADNAMES[input.type][0] : 'Enter', backKey = () => input.src === 'pad' ? PADNAMES[input.type][1] : 'Esc';
 
 // ---------- Titel ----------
-let bubT = 0, bubI = 0, titleArena = pick(['dach', 'bar', 'bad']);
+let bubT = 0, bubI = 0, titleArena = pick(Object.keys(ARENAS));
 // Liegt online eine neuere Fassung? Dann einmal neu laden, statt mit alten Dateien weiterzuspielen.
 async function lookForUpdate() {
   try { const t = await (await fetch('js/config.js?t=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1]; if (!v || v === VERSION || game || screen !== 'title' || stack.length > 1) return; if (sessionStorage.getItem('bw.neu') === v) { toast('Version ' + v + ' ist da. Lade die Seite mit Strg + F5 neu.', 9000); return; } sessionStorage.setItem('bw.neu', v); toast('Neue Version ' + v + ' wird geladen …'); await fetch(location.pathname, { cache: 'reload' }); setTimeout(() => location.reload(), 500); } catch { /* offline */ }

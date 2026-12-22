@@ -1,6 +1,6 @@
 // Gemeinsame Konstanten: Spielfelder, Modi, Fähigkeiten, Köpfe, Tasten.
 import { CAST, IDS } from './cast.js';
-export const VERSION = '2.4.0';
+export const VERSION = '2.5.0';
 export const TICK = 1 / 60;
 
 // Halbe Länge L (x), halbe Breite W (z), halbe Torbreite gw, Torhöhe gh, Strafraumtiefe box, Eckradius R
@@ -19,6 +19,9 @@ export const ARENAS = {
   dach: { name: 'Dachkante', when: '20:47', where: 'Plattenbau, elfter Stock', col: '#ff7a3a', text: 'Elf Etagen über der Haltestelle. Wer den Ball verliert, läuft Treppe. Der Aufzug ist seit 2009 „gleich fertig“.', tag: 'ABENDROT', tagt: 'Tiefe Sonne, lange Schatten, kurze Nerven.' },
   bar: { name: 'Hinterhof', when: '01:10', where: 'Hof zwischen Späti und Brandwand', col: '#ff3a68', text: 'Ballspielen verboten steht auf dem Schild. Das Schild ist der linke Pfosten vom letzten Jahr.', tag: 'NACHTSCHICHT', tagt: 'Die Nachbarn schlafen nicht. Sie feuern an.' },
   bad: { name: 'Freibad', when: '16:20', where: 'Becken Süd, ohne Wasser', col: '#2fc4c0', text: 'Das Wasser ist weg, die Pommes sind geblieben. Vom Beckenrand schießen ist verboten und sehr beliebt.', tag: 'TROCKENSCHWIMMEN', tagt: 'Fliesen sind schnell. Schürfwunden auch.' },
+  markt: { name: 'Nachtmarkt', when: '23:40', where: 'Unter der Hochbahn', col: '#ff5a2e', text: 'Zwischen Nudeldampf und Neonlicht wird gespielt, bis der letzte Zug fährt. Wer verliert, bestellt scharf.', tag: 'EXTRA SCHARF', tagt: 'Hundert Laternen, null Ruhe, Suppe am Seitenrand.' },
+  hafen: { name: 'Containerhafen', when: '06:15', where: 'Kai 7, vor der ersten Schicht', col: '#ff8f6a', text: 'Der Kran läuft schon, das Schiff wartet noch. Der Ball, der ins Wasser fliegt, gehört den Möwen.', tag: 'FRÜHSCHICHT', tagt: 'Morgendunst, Stahl und sehr wache Möwen.' },
+  winter: { name: 'Winterplatz', when: '17:05', where: 'Marktplatz im Dezember', col: '#7fc4ff', text: 'Der Schnee ist geräumt, ungefähr. In den Buden wird gewettet, und die Pyramide dreht sich auch bei Fouls weiter.', tag: 'DICKE SOCKEN', tagt: 'Schneefall, Lichterglanz und kalte Zehen.' },
 };
 
 export const MODES = {

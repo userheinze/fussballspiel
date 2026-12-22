@@ -2,6 +2,7 @@
 import { THREE, W, NP, lin, worldMat, floorMat, skyMat, netMat, beamMat, glowMat } from './paint.js';
 import { Geo, prim } from './gfx.js';
 import { FIG } from './config.js';
+import { MEHR, LOOK2 } from './courts2.js';
 const INK = '#120d22', TAU = Math.PI * 2, { sin, cos, abs, floor, max, min, hypot, atan2, PI } = Math;
 const TC = ['#f26a2b', '#2f8fe8'];
 const mkR = s => () => (s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296);
@@ -92,13 +93,13 @@ const spot = (x, X, Y, r, col, a = 1, soft = 0.55) => { const g = x.createRadial
 
 // ---------- gemeinsamer Aufbau ----------
 export function buildCourt(id, F, low) {
-  const L = LOOK[id], root = new THREE.Group(), g = new Geo(), an = [], nets = [], r = mkR(floor(F.L * 7) + id.charCodeAt(1) * 91), fansP = [];
+  const L = LOOK[id] || LOOK2[id], root = new THREE.Group(), g = new Geo(), an = [], nets = [], r = mkR(floor(F.L * 7) + id.charCodeAt(1) * 91), fansP = [];
   W.uSunD.value.set(...L.sun).normalize(); W.uSunC.value.set(...L.sunC); W.uAmbT.value.set(...L.at); W.uAmbB.value.set(...L.ab); W.uFogC.value.copy(lin(L.fog)); W.uFogR.value.set(...L.fogR); for (let i = 0; i < NP; i++) { W.uPP.value[i].set(0, -99, 0, 1); W.uPC.value[i].set(0, 0, 0); }
   let lampN = 0; const lamp = (x, y, z, rad, col, k) => { if (lampN < NP) { W.uPP.value[lampN].set(x, y, z, rad); W.uPC.value[lampN].copy(lin(col)).multiplyScalar(k); lampN++; } };
   const glow = (x, y, z, s, col, k = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat(col, k)); m.position.set(x, y, z); m.scale.setScalar(s); m.renderOrder = 6; m.frustumCulled = false; root.add(m); return m; };
   const beam = (from, to, r0, r1, col, k) => { const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, a.distanceTo(b), 20, 1, true), beamMat(col, k)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); m.renderOrder = 6; m.frustumCulled = false; root.add(m); return m; };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), skyMat(L.sky)); sky.frustumCulled = false; sky.renderOrder = -10; root.add(sky);
-  const S = { dach, bar, bad }[id], ctx = { g, F, root, an, r, low, lamp, glow, beam, fans: fansP, add: m => { root.add(m); return m; }, L };
+  const S = { dach, bar, bad, ...MEHR }[id], ctx = { g, F, root, an, r, low, lamp, glow, beam, fans: fansP, add: m => { root.add(m); return m; }, L };
   const fc = floorCanvas(F, S.floor, id), ft = tex(fc, { an: 16 }), w = 2 * (F.L + PAD), h = 2 * (F.W + PAD), pitch = new THREE.Mesh(new THREE.PlaneGeometry(w, h), floorMat(ft, { gloss: L.gloss })); pitch.rotation.x = -PI / 2; pitch.receiveShadow = true; root.add(pitch); const lm = lightmap(F, x => S.light(x, F, r));
   // Bande, Zaun, Tore
   const gap = (a, b) => { if (abs(a[0] - b[0]) > 0.5 || abs(a[0]) < F.L) return null; const l = abs(b[1] - a[1]), m = l / 2, q = (F.gw + 0.12) / l; return m > F.gw ? [[0, 0.5 - q], [0.5 + q, 1]] : null; };
@@ -270,3 +271,4 @@ export function buildStudio(col = '#ff7a2e') {
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShaderMaterial({ lights: false, uniforms: { uC: bg.material.uniforms.uC, uTime: W.uTime, uB: bg.material.uniforms.uB }, vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 uC; uniform float uB; varying vec2 p; void main(){ float r=length(p); vec3 c=vec3(.006,.005,.02); c+=uC*.34*exp(-r*r*.16); c+=uC*.26*exp(-abs(p.y-4.3)*.6)*exp(-p.x*p.x*.03); float l=exp(-pow((r-3.6)/.04,2.))+exp(-pow((r-7.4)/.05,2.))+exp(-pow(p.y/.035,2.))*step(3.6,abs(p.x)); c+=vec3(1.,.9,.75)*l*.22; float s=smoothstep(.0,1.,length((p-vec2(0.,-.1))*vec2(1.1,1.7))); c*=mix(1.,mix(.18,1.,smoothstep(.2,1.1,s)),uB); gl_FragColor=vec4(c,1.); }' })); fl.rotation.x = -PI / 2; root.add(fl);
   return { root, studio: true, nets: [], pitch: fl, look: { post: { exp: 1.05, sat: 1.12, con: 0.45, bloom: 0.75, vig: 0.2 } }, col: '#8a80b0', color(c, solo) { const u = bg.material.uniforms; u.uC.value.copy(lin(c)); u.uR.value = solo ? 1.75 : 4.3; u.uCy.value = solo ? -2.45 : -1.2; u.uB.value = solo ? 1 : 0; }, update(t, dt, e) { for (const f of an) f(t, dt, e); }, dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } };
 }
+export { INK, TAU, cv, tex, grime, word, neonWord, facade, plane, PAD, rr, lines, boxFill, chip, spot, stands, board, bulbs, adBoards };

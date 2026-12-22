@@ -46,10 +46,10 @@ export const prim = {
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), NM = new THREE.Matrix3(), c3 = new THREE.Color();
 export class Geo {
   constructor() { this.p = []; this.n = []; this.o = []; this.c = []; this.b = []; this.w = []; this.i = []; }
-  // at: [x,y,z], o: {r:[rx,ry,rz], s:Skalierung, em:Leuchten 0..1, bone, weight:fn(x,y,z)->[b0,b1,w1], col:fn(x,y,z)->Farbe}
+  // at: [x,y,z], o: {r:[rx,ry,rz], ord:Drehfolge, s:Skalierung, em:Leuchten 0..1, bone, weight:fn(x,y,z)->[b0,b1,w1], col:fn(x,y,z)->Farbe}
   add(g, color, at = [0, 0, 0], o = {}) {
     const s = o.s === undefined ? [1, 1, 1] : typeof o.s === 'number' ? [o.s, o.s, o.s] : o.s, r = o.r || [0, 0, 0];
-    M.compose(new V(...at), Q.setFromEuler(E.set(r[0], r[1], r[2])), new V(...s)); NM.getNormalMatrix(M);
+    M.compose(new V(...at), Q.setFromEuler(E.set(r[0], r[1], r[2], o.ord || 'XYZ')), new V(...s)); NM.getNormalMatrix(M);
     const base = this.p.length / 3, v = new V(); c3.set(color); const em = o.em || 0;
     for (let k = 0; k < g.p.length; k += 3) {
       if (o.col) { c3.set(o.col(g.p[k], g.p[k + 1], g.p[k + 2])); }
