@@ -74,6 +74,14 @@ const okKey = () => input.src === 'pad' ? PADNAMES[input.type][0] : 'Enter', bac
 
 // ---------- Titel ----------
 let bubT = 0, bubI = 0, titleArena = pick(['dach', 'bar', 'bad']);
+// Liegt online eine neuere Fassung? Dann einmal neu laden, statt mit alten Dateien weiterzuspielen.
+async function lookForUpdate() {
+  try { const t = await (await fetch('js/config.js?t=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1]; if (!v || v === VERSION || game || screen !== 'title' || stack.length > 1) return; if (sessionStorage.getItem('bw.neu') === v) { toast('Version ' + v + ' ist da. Lade die Seite mit Strg + F5 neu.', 9000); return; } sessionStorage.setItem('bw.neu', v); toast('Neue Version ' + v + ' wird geladen …'); await fetch(location.pathname, { cache: 'reload' }); setTimeout(() => location.reload(), 500); } catch { /* offline */ }
+}
+function showNews() { // Einmalig: neue Belegung zeigen und nach der Kamera fragen
+  const ps = !input.pad || input.type === 'ps', T = PADNAMES[ps ? 'ps' : 'xbox'], L = LAYOUT[set.layout] || LAYOUT.fifa, k = a => T[Object.keys(L).find(i => L[i] === a)], pick_ = v => { set.view = v; set.news = 22; save('bw.set', set); closeTop(); toast((v === 'tv' ? 'Fernsehkamera' : 'Verfolgerkamera') + ' ist an. Wechseln: Steuerkreuz ↓ oder ' + keyName(input.bind('viewm')) + '.', 3500); }, row = (a, x, y) => h('tr', {}, h('td', {}, h('kbd', {}, k(a))), h('td', {}, keyName(input.bind(a))), h('td', {}, h('b', {}, x)), h('td', {}, y));
+  open('news', h('div', { cls: 'panel box', style: 'width:min(50em,94vw)' }, h('h2', {}, 'Steuerung wie in FIFA'), h('table', {}, h('tr', {}, h('th', {}, 'Pad'), h('th', {}, 'Tastatur'), h('th', {}, 'Am Ball'), h('th', {}, 'Gegen den Ball')), row('pass', 'Kurzpass', 'Gegner stellen (halten)'), row('shoot', 'Schuss', 'Zugriff'), row('lob', 'Flanke', 'Grätsche'), row('thru', 'Steilpass', 'Hechtsprung'), row('sprint', 'Sprint', 'Sprint'), row('stance', 'Abschirmen', 'Seitlich mitlaufen'), h('tr', {}, h('td', {}, h('kbd', {}, 'R-Stick')), h('td', {}, keyName(input.bind('trick')) + ' + W A S D'), h('td', {}, h('b', {}, '15 Tricks')), h('td', {}, 'Kamera'))), h('p', { style: 'margin:1em 0 .5em' }, 'Welche Kamera willst du?'), h('div', { cls: 'row' }, btn('Fernsehkamera wie in FIFA', () => pick_('tv'), 'main', { 'data-first': true }), btn('Verfolgerkamera', () => pick_('chase'), '', { 'data-back': true }))));
+}
 function showTitle() {
   screen = 'title'; clearUi(); role = 'local'; lobby = null; $('#hud').hidden = true; music('menu'); document.body.dataset.scr = 'title';
   stage.setArena(titleArena, 'klein'); setLineup([{ head: prof.head, skin: worn(prof.head), team: 0, x: 0, z: 0, yaw: Math.PI + 0.28, pose: 'boss' }], 'title');
@@ -87,6 +95,7 @@ function showTitle() {
     item('Kabine', 'Figur, Looks und Training.', () => showLocker(() => showTitle())),
     item('Steuerung', 'Tasten, Controller, Kombis.', showControls), item('Einstellungen', 'Bild, Ton, Kamera.', showSettings)),
   h('div', { cls: 'foot' }, h('span', { cls: 'hint' + (p ? ' ok' : '') }, p ? (input.type === 'ps' ? 'PlayStation' : 'Xbox') + '-Controller erkannt' : 'Controller verbinden und eine Taste drücken'), h('span', { cls: 'sp' }), coins(), h('span', { cls: 'hint' }, VERSION), btn('Vollbild', () => toggleFull(), 'ghost'), installed ? null : btn('Auf den Desktop', install, 'ghost')));
+  if (set.news !== 22 && !joinCode) showNews(); lookForUpdate();
 }
 function setLineup(L, kind) { stage.setPlayers(L, kind !== 'title'); lineup = L.map(o => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, st: 0, t: 0, dx: 1, dz: 0, btn: 0, ball: -1, abT: 0, em: 0, pen: 0, chg: 0, chp: 0, pose: 'stand', ...o })); lineup.kind = kind; lineup.t = 0; bubT = performance.now() + 1600; $('#bubble').hidden = true; }
 function bubble() { // Sprüche der Figuren
