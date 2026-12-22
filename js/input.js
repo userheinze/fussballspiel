@@ -34,14 +34,34 @@ export class Input {
   sprintTap() { const n = performance.now(); if (n - this.lastSprint < 300) { this.latch |= B.EFFORT; this.lastSprint = 0; } else this.lastSprint = n; }
   held(a) { return this.keys.has(this.bind(a)); }
   get type() { return this.pad && /xbox|045e|xinput|microsoft/i.test(this.pad.id) ? 'xbox' : this.pad && /054c|dualsense|dualshock|playstation|wireless controller|sony/i.test(this.pad.id) ? 'ps' : 'xbox'; }
+  // Alle Controller auf dieselbe Belegung bringen. Aktiv ist nur, wer sich gegenüber seiner Ruhelage verändert:
+  // Manche Tastaturen, Mäuse und Treiber melden sich als Gamepad mit dauerhaft ausgelenkten Achsen.
+  pads() {
+    this.rest = this.rest || new Map(); const out = [], seen = new Set();
+    for (const p of navigator.getGamepads ? [...navigator.getGamepads()] : []) {
+      if (!p || !p.connected || p.buttons.length < 10) continue; const key = p.index + p.id, n = p.buttons.length, raw = p.buttons.map(b => b.pressed || b.value > 0.35); seen.add(key);
+      let r = this.rest.get(key); if (!r) this.rest.set(key, r = { ax: p.axes.map(a => Math.abs(a) > 0.45 ? a : 0), last: raw, moved: p.axes.map(a => Math.abs(a) <= 0.45) });
+      const A = p.axes.map((a, i) => { if (!r.moved[i]) { if (Math.abs(a - r.ax[i]) > 0.25) r.moved[i] = true; else return 0; } return a; });
+      const std = p.mapping === 'standard'; let down = raw, axes = A;
+      if (!std) {
+        const sony = /054c|dualshock|dualsense|wireless controller|playstation/i.test(p.id); axes = [A[0] || 0, A[1] || 0, A[2] || 0, (p.axes.length > 5 ? A[5] : A[3]) || 0];
+        if (sony) { const d = Array(18).fill(false); [2, 0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 17].forEach((to, from) => { d[to] = !!raw[from]; }); if (n >= 18) [12, 13, 14, 15].forEach((to, k) => { d[to] = raw[14 + k]; }); down = d; }
+        const h = p.axes[9]; if (h !== undefined && h >= -1.05 && h <= 1.05 && r.moved[9]) { const k = Math.round((h + 1) * 3.5) % 8; down = down.slice(); if (k === 7 || k <= 1) down[12] = true; if (k >= 1 && k <= 3) down[15] = true; if (k >= 3 && k <= 5) down[13] = true; if (k >= 5 && k <= 7) down[14] = true; }
+      }
+      const active = raw.some((b, i) => b && !r.last[i]) || axes.slice(0, 4).some(a => Math.abs(a) > 0.5); r.last = raw;
+      out.push({ id: p.id, index: p.index, std, mapping: p.mapping, axes, down, active, vibrationActuator: p.vibrationActuator });
+    }
+    for (const k of this.rest.keys()) if (!seen.has(k)) this.rest.delete(k); this.list = out; return out;
+  }
   // einmal pro Bild: Controller lesen
   poll() {
-    const L = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected && p.buttons.length > 9) : []; let g = null;
-    for (const p of L) if (p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5)) { g = p; this.src = 'pad'; }
-    if (!g) g = L.find(p => this.pad && p.index === this.pad.index) || L[0] || null; if (!!g !== !!this.pad || (g && this.pad && g.id !== this.pad.id)) { this.pad = g; if (this.onpad) this.onpad(g); } this.pad = g;
+    const L = this.pads(); let g = null;
+    for (const p of L) if (p.active) { if (!g || p.std || !g.std) g = p; this.src = 'pad'; }
+    if (!g) g = L.find(p => this.pad && p.index === this.pad.index) || L.find(p => p.std) || L[0] || null;
+    if (!!g !== !!this.pad || (g && this.pad && g.id !== this.pad.id)) { this.pad = g; this.pb = []; if (this.onpad) this.onpad(g); } this.pad = g;
     const dz = this.set.dead, ax = (x, y) => { const l = Math.hypot(x, y); if (l < dz) return [0, 0]; const k = Math.min(1, (l - dz) / (0.95 - dz)) / l; return [x * k, y * k]; };
     this.pbits = 0; if (!g) { this.padMove = [0, 0]; this.look = [0, 0]; this.pb = []; return; }
-    this.padMove = ax(g.axes[0], g.axes[1]); this.look = ax(g.axes[2] || 0, g.axes[3] || 0); const pr = g.buttons.map(b => b.pressed || b.value > 0.35), ed = i => pr[i] && !this.pb[i];
+    this.padMove = ax(g.axes[0], g.axes[1]); this.look = ax(g.axes[2] || 0, g.axes[3] || 0); const pr = g.down, ed = i => pr[i] && !this.pb[i];
     for (const [i, bit] of PAD) if (pr[i]) { this.pbits |= bit; if (ed(i)) { this.latch |= bit; if (i === 4) this.sprintTap(); } }
     if (ed(9)) this.ev.push('menu'); if (ed(12)) this.ev.push('ballcam'); if (ed(13)) this.ev.push('viewm'); this.padScore = pr[8] || pr[17];
     for (const [i, a] of [[0, 'ok'], [1, 'back'], [12, 'nup'], [13, 'ndown'], [14, 'nleft'], [15, 'nright'], [3, 'alt']]) if (ed(i)) this.ev.push(a);

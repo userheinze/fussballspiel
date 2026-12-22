@@ -1,5 +1,5 @@
 // Gemeinsame Konstanten: Spielfelder, Modi, Fähigkeiten, Köpfe, Tasten.
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 export const TICK = 1 / 60;
 
 // Halbe Länge L (x), halbe Breite W (z), halbe Torbreite gw, Torhöhe gh, Strafraumtiefe box, Eckradius R
