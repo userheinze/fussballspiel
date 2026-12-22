@@ -2,6 +2,7 @@
 import { THREE, figMat, shellMat, lin, W } from './paint.js';
 import { ST, B, FIG } from './config.js';
 import { CAST, TEAMC } from './cast.js';
+import { TRICKS } from './tricks.js';
 import { ACT, POSE, EMOTE, sample, BASE, KEYS, NK, IX } from './moves.js';
 
 const BN = ['hips', 'spine', 'chest', 'head', 'aL1', 'aL2', 'hL', 'aR1', 'aR2', 'hR', 'lL1', 'lL2', 'fL', 'lR1', 'lR2', 'fR', 'hair', 'tail'];
@@ -59,7 +60,7 @@ export class Figure {
     const m = ready.get(id) || ready.values().next().value; this.m = m; this.id = m.id; this.C = CAST[m.id]; this.team = team; this.key = o.key; this.root = new THREE.Group();
     this.mat = figMat(m.map, m.mask); this.ghost = this.mat.uniforms.uGhost; this.bones = BN.map((_, i) => { const b = new THREE.Bone(); b.position.set(...m.J.p[i]); this.root.add(b); return b; }); this.root.updateMatrixWorld(true);
     const sk = new THREE.Skeleton(this.bones); this.mesh = new THREE.SkinnedMesh(m.geo, this.mat); this.mesh.bind(sk, new THREE.Matrix4()); this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.edge = { value: new THREE.Vector3() }; this.ink = new THREE.SkinnedMesh(m.geo, shellMat(o.line ?? 1.9, this.edge, this.ghost)); this.ink.bind(sk, new THREE.Matrix4()); this.ink.frustumCulled = false; this.root.add(this.mesh, this.ink); this.sk = sk; this.setTeam(team, o.rim ?? 1);
-    this.o = new Float32Array(NK); this.tg = new Float32Array(NK); this.off = new Float32Array(NK); this.offK = 16; this.sig = ''; this.ph = Math.random(); this.idle = Math.random() * 9; this.sc = 1; this.acc = [0, 0]; this.pv = [0, 0]; this.hair = [0, 0, 0, 0]; this.tail = [0, 0, 0, 0]; this.lk = [0, 0]; this.fw = [null, null]; this.mv = 0; this.yaw = null; this.lean = [0, 0]; this.sx = 0; this.sw = 0; this.touch = 0; this.blink = 1; this.step = 0;
+    this.o = new Float32Array(NK); this.tg = new Float32Array(NK); this.off = new Float32Array(NK); this.offK = 16; this.sig = ''; this.ph = Math.random(); this.idle = Math.random() * 9; this.sc = 1; this.acc = [0, 0]; this.wa = [0, 0]; this.yr = 0; this.pv = [0, 0]; this.hair = [0, 0, 0, 0]; this.tail = [0, 0, 0, 0]; this.lk = [0, 0]; this.fw = [null, null]; this.mv = 0; this.yaw = null; this.lean = [0, 0]; this.sx = 0; this.sw = 0; this.touch = 0; this.blink = 1; this.step = 0; const I = CAST[m.id].s, hv = (I[5] - 60) / 40, tp = (I[0] - 70) / 25; this.sty = { hv, bob: 1 + tp * 0.18 - hv * 0.12, arm: 1 + tp * 0.12, wide: 0.02 + max(0, hv) * 0.05, low: max(0, tp) * 0.012, sway: 1 + hv * 0.3 }; this.pl = null;
   }
   setTeam(t, rim = 1) { const c = TEAMC[t] || TEAMC[0]; this.mat.uniforms.uTeam.value.copy(lin(c.rim)); this.mat.uniforms.uRim.value = rim; this.edge.value.copy(lin(rim ? c.edge : '#0d0a18')); }
   skin(s) { // Farbwelten: je Bereich zwei Töne, dazu Glanz
@@ -74,47 +75,56 @@ export class Figure {
     const yaw = PI / 2 - v.yaw, cy = cos(yaw), sy = sin(yaw); // Figur schaut nach +z; lokal x = links
     const toL = (x, z) => [x * cy - z * sy, x * sy + z * cy];
     const [lvx, lvz] = toL(v.vx / S, v.vz / S), sp = hypot(lvx, lvz); const run = v.st === ST.RUN && !v.pose;
-    if (dt > 0) { const k = 1 - exp(-9 * dt), ax_ = cl((v.vx - this.pv[0]) / dt, -60, 60), az_ = cl((v.vz - this.pv[1]) / dt, -60, 60); this.pv = [v.vx, v.vz]; const [a, b] = toL(ax_, az_); this.acc[0] += (a - this.acc[0]) * k; this.acc[1] += (b - this.acc[1]) * k; }
-    const dyaw = this.yaw === null ? 0 : wr(v.yaw - this.yaw); this.yaw = v.yaw;
+    if (dt > 0) { const k = 1 - exp(-9 * dt), ax_ = cl((v.vx - this.pv[0]) / dt, -60, 60), az_ = cl((v.vz - this.pv[1]) / dt, -60, 60); this.pv = [v.vx, v.vz]; this.wa[0] += (ax_ - this.wa[0]) * k; this.wa[1] += (az_ - this.wa[1]) * k; const [a, b] = toL(this.wa[0], this.wa[1]); this.acc[0] = a; this.acc[1] = b; }
+    const dyaw = this.yaw === null ? 0 : wr(v.yaw - this.yaw); this.yaw = v.yaw; if (dt > 0) this.yr += (cl(dyaw / dt, -14, 14) - this.yr) * (1 - exp(-12 * dt));
     for (let i = 0; i < NK; i++) t[i] = BASE[i];
     const G = gait(sp), wantRun = sp > 0.7 && v.st !== ST.SLIDE && v.st !== ST.DIVE && v.st !== ST.DOWN, mv = min(1, sp / 4.2);
-    if (v.ball >= 0 && v.dph !== undefined && sp > 0.7) this.ph = v.dph; else this.ph = (this.ph + dt / G.T) % 1;
+    G.T = min(G.T, 0.60) / (1 + cl(hypot(this.acc[0], this.acc[1]) * 0.006, 0, 0.3)); this.ph = (this.ph + dt / G.T) % 1; if (v.ball >= 0 && v.dph !== undefined && sp > 0.7) { let e = v.dph - this.ph; e -= Math.round(e); this.ph = (this.ph + e * min(1, dt * 14) + 1) % 1; }
     let sig = v.st + (v.pose ? 'p' + v.pose : ''), rate = 15;
     if (v.pen > 0) { sig = 'pen'; sample(POSE.bank, this.idle, t); }
     else if (v.pose) { const P = POSE[v.pose] || POSE.stand; sample(P, P.loop ? this.idle % P.loop : this.idle, t); }
     else if (v.em && v.st === 0) { sig = 'e' + v.em; const e = EMOTE[v.em] || EMOTE[1]; sample(e, this.idle % e.loop, t); }
-    else if (wantRun || (v.st !== 0 && v.st !== ST.KICK && sp > 0.7)) { sig += 'r'; this.locomotion(v, sp, lvx, lvz, G, mv); }
+    else if (wantRun || (v.st !== 0 && v.st !== ST.KICK && sp > 0.7)) { sig += 'r'; this.locomotion(v, sp, lvx, lvz, G, mv, dt, S, yaw); }
     else { sig += 'i'; this.stand(v, dt, S, dyaw); }
     if (run && !v.em && v.pen <= 0) this.upper(v, sp);
     const act = this.action(v, t); if (act) { sig = act.sig; rate = act.rate || 26; }
     // Übergang: Unterschied zur letzten Haltung merken und abklingen lassen
-    if (sig !== this.sig) { if (this.sig) { for (let i = 0; i < NK; i++) this.off[i] = this.o[i] - t[i]; this.offK = rate; } this.sig = sig; }
+    if (sig !== this.sig) { if (this.sig) { for (let i = 0; i < NK; i++) this.off[i] = this.o[i] - t[i]; this.off[IX.spin] = wr(this.off[IX.spin]); this.offK = rate; } this.sig = sig; }
     const dec = exp(-this.offK * dt); for (let i = 0; i < NK; i++) { this.off[i] *= dec; this.o[i] = t[i] + this.off[i]; }
     this.solve(v, dt, S, yaw, hide, look, sp);
   }
-  locomotion(v, sp, lvx, lvz, G, mv) {
+  locomotion(v, sp, lvx, lvz, G, mv, dt, S, yaw) {
     const ang = Math.atan2(lvx, lvz), back = abs(ang) > 2.0, ha = back ? wr(ang + PI) : cl(ang, -1.15, 1.15), dx = lvx / sp, dz = lvz / sp, ph = this.ph, run = ss(2.2, 5, sp), acc = this.acc, side = abs(dx);
-    const foot = (p, s) => { // p: Phase 0..1, Aufsetzen bei 0
-      let d, y, pt; if (p < G.duty) { const q = p / G.duty; d = G.Ls * (0.5 - q); y = 0; pt = q < 0.18 ? -0.32 * (1 - q / 0.18) * (1 - 0.4 * run) : q > 0.6 ? (q - 0.6) / 0.4 * (0.55 + 0.35 * run) : 0; }
-      else { const q = (p - G.duty) / (1 - G.duty), e = q * q * (3 - 2 * q); d = G.Ls * (e * 1.16 - 0.5 - (q > 0.86 ? (q - 0.86) / 0.14 * 0.16 : e > 0 ? 0 : 0)); if (q > 0.86) d = G.Ls * (0.5 + 0.12 * sin((1 - q) / 0.14 * PI / 2)); const lift = 0.10 + 0.062 * sp; y = lift * Math.pow(sin(PI * Math.pow(q, 0.72)), 1.25) * (back ? 0.6 : 1); pt = q < 0.55 ? (0.9 + 0.35 * run) * (1 - ss(0.12, 0.55, q)) + 0.12 : -0.32 * ss(0.55, 0.95, q); }
-      const w = s * (0.115 - 0.055 * run * (1 - side)); return [w + dx * d * 0.96, y, dz * d + 0.02 - 0.05 * run * (back ? -1 : 1), pt * (back ? -0.5 : 1 - side * 0.5)];
-    };
-    const L = foot(ph, 1), R = foot((ph + 0.5) % 1, -1), c = cos(TAU * ph), s = sin(TAU * ph), T = (k, x) => this.set(k, x);
-    T('lx', L[0]); T('ly', L[1]); T('lz', L[2]); T('lp', L[3]); T('rx', R[0]); T('ry', R[1]); T('rz', R[2]); T('rp', R[3]);
-    const cro = 0.045 + 0.011 * sp + (v.btn & B.STANCE ? 0.1 : 0) + min(0.08, abs(acc[1]) * 0.0022); T('hy', -cro - 0.034 * mv * cos(2 * TAU * (ph - G.duty / 2))); T('hx', 0.022 * mv * cos(TAU * (ph - G.duty / 2)) * 1); T('hz', 0.0);
+    const c = cos(TAU * ph), s = sin(TAU * ph), T = (k, x) => this.set(k, x), cY = cos(yaw), sY = sin(yaw), Y = this.sty, ta = back ? yaw : yaw + ha * 0.55;
+    // Füße leben in der Welt: Sie setzen dort auf, wo der Körper sie gleich braucht, und bleiben bis zum Abdruck genau da stehen.
+    // Beim Bremsen landen sie weiter vorn, in der Kurve weiter außen, beim Antritt weiter hinten.
+    const wax = this.wa[0], waz = this.wa[1];
+    for (const i of [0, 1]) {
+      const n = i ? 'r' : 'l', sd = i ? -1 : 1, p = (ph + i * 0.5) % 1, w = sd * (0.115 - 0.055 * run * (1 - side) + Y.wide * 0.5), nx = (w * cY + 0.02 * sY) * S, nz = (-w * sY + 0.02 * cY) * S; let f = this.fw[i], y = 0, pt;
+      if (!f || hypot(f.x - v.x, f.z - v.z) > 1.7 * S) f = this.fw[i] = { x: v.x + nx, z: v.z + nz, a: yaw, air: false };
+      if (p < G.duty) {
+        const q = p / G.duty; f.air = false; f.q = 1; pt = q < 0.18 ? -0.32 * (1 - q / 0.18) * (1 - 0.4 * run) : q > 0.6 ? (q - 0.6) / 0.4 * (0.55 + 0.35 * run) : 0;
+        const rx = f.x - v.x, rz = f.z - v.z, r = hypot(rx, rz), m = (0.50 + 0.03 * sp) * S; if (r > m) { const k = 1 - (1 - m / r) * (1 - exp(-22 * dt)); f.x = v.x + rx * k; f.z = v.z + rz * k; }
+      } else {
+        const q = (p - G.duty) / (1 - G.duty); if (!f.air) { f.air = true; f.sx = f.x; f.sz = f.z; f.sa = f.a; f.q0 = min(0.8, q); } const u = cl((q - f.q0) / (1 - f.q0), 0, 1), e = u * u * (3 - 2 * u), tl = (1 - q) * (1 - G.duty) * G.T, ho = tl + G.T * G.duty * 0.46, cx = cl(-wax * 0.0105, -0.36, 0.36) * S, cz = cl(-waz * 0.0105, -0.36, 0.36) * S;
+        f.x = f.sx + (v.x + nx + v.vx * ho + wax * tl * tl * 0.5 + cx - f.sx) * e; f.z = f.sz + (v.z + nz + v.vz * ho + waz * tl * tl * 0.5 + cz - f.sz) * e; f.a = f.sa + wr(ta - f.sa) * e; f.q = 1;
+        y = (0.10 + 0.062 * sp) * Math.pow(sin(PI * Math.pow(u, 0.72)), 1.25) * (back ? 0.6 : 1); pt = q < 0.55 ? (0.9 + 0.35 * run) * (1 - ss(0.12, 0.55, q)) + 0.12 : -0.32 * ss(0.55, 0.95, q);
+      }
+      const ddx = (f.x - v.x) / S, ddz = (f.z - v.z) / S; T(n + 'x', ddx * cY - ddz * sY); T(n + 'z', ddx * sY + ddz * cY); T(n + 'y', y); T(n + 'p', pt * (back ? -0.5 : 1 - side * 0.5)); T(n + 'w', cl(wr(f.a - yaw), -0.9, 0.9));
+    }
+    const cro = 0.045 + 0.011 * sp + (v.btn & B.STANCE ? 0.1 : 0) + min(0.11, hypot(acc[0], acc[1]) * 0.0030) + Y.low; T('hy', -cro - 0.034 * Y.bob * mv * cos(2 * TAU * (ph - G.duty / 2))); const l0 = cl(acc[0] * 0.0082, -0.36, 0.36), l1 = cl(acc[1] * 0.0078, -0.30, 0.34); T('hx', 0.022 * Y.sway * mv * cos(TAU * (ph - G.duty / 2)) + l0 * 0.52); T('hz', l1 * 0.40); // der ganze Körper legt sich in Kurve, Antritt und Bremsung
     const hy = ha * 0.62; T('hw', hy - 0.20 * c * mv * (1 - side * 0.6)); T('hr', 0.055 * mv * s); T('hp', 0.10 * mv + 0.010 * sp * (back ? -1 : 1));
-    T('sw', -hy + 0.40 * c * mv * (1 - side * 0.6)); T('sp', (0.07 + 0.030 * sp) * (back ? -0.35 : 1) + 0.02 * cos(2 * TAU * ph)); T('sr', -0.06 * mv * s - cl(acc[0] * 0.008, -0.28, 0.28));
-    this.add('hr', -cl(acc[0] * 0.006, -0.22, 0.22)); this.add('sp', cl(acc[1] * 0.0075, -0.26, 0.24));
-    T('np', -(0.05 + 0.022 * sp)); const k = mv * (0.75 + 0.25 * run), arm = (e, sd) => { const f = 0.5 + 0.5 * e; return [sd * (0.115 - 0.13 * f * run - 0.02 * f), -0.36 + 0.20 * f * run + 0.05 * abs(e), -0.24 * (1 - f) + 0.36 * f]; };
+    T('sw', -hy + 0.40 * c * mv * (1 - side * 0.6)); T('sp', (0.07 + 0.030 * sp) * (back ? -0.35 : 1) + 0.02 * cos(2 * TAU * ph)); T('sr', -0.06 * mv * s - l0 * 0.28);
+    this.add('hr', -l0 * 0.80); this.add('hp', l1 * 0.50); this.add('sp', l1 * 0.42); this.add('sw', cl(-(this.yr || 0) * 0.035, -0.32, 0.32));
+    T('np', -(0.05 + 0.022 * sp)); const k = mv * (0.75 + 0.25 * run), arm = (e, sd) => { const f = 0.5 + 0.5 * e; return [sd * (0.115 + Y.wide + min(0.10, abs(acc[0]) * 0.0028) - 0.13 * f * run - 0.02 * f), -0.36 + 0.20 * f * run + 0.05 * abs(e), -0.24 * (1 - f) + 0.36 * f]; };
     const mixA = (n, a) => { T(n + 'x', BASE[IX[n + 'x']] * (1 - k) + a[0] * k); T(n + 'y', BASE[IX[n + 'y']] * (1 - k) + a[1] * k); T(n + 'z', BASE[IX[n + 'z']] * (1 - k) + a[2] * k); }; mixA('al', arm(-c, 1)); mixA('ar', arm(c, -1)); T('ale', 0.15); T('are', 0.15);
-    this.fw[0] = this.fw[1] = null;
   }
   stand(v, dt, S, dyaw) { // Bereitschaft: Füße stehen fest auf dem Boden und setzen nach, wenn sich der Körper wegdreht
     const b = sin(this.idle * 2.1), w = sin(this.idle * 0.8), T = (k, x) => this.set(k, x), low = v.st === 0 && (v.btn & B.STANCE || (v.gk && !v.hold)) ? 1 : 0, wd = low ? 0.235 : 0.165, yaw = PI / 2 - v.yaw, c = cos(yaw), s = sin(yaw);
     T('hy', -0.055 - 0.13 * low + b * 0.008); T('hx', w * 0.025); T('hw', w * 0.05); T('sp', 0.14 + 0.18 * low + b * 0.018); T('sr', -w * 0.03); T('np', -0.12 - 0.12 * low);
     T('alx', 0.16 + 0.08 * low); T('aly', -0.40 + 0.08 * low + b * 0.012); T('alz', 0.15 + 0.08 * low); T('arx', -0.16 - 0.08 * low); T('ary', -0.40 + 0.08 * low - b * 0.012); T('arz', 0.15 + 0.08 * low);
     const rest = [[wd, 0.07], [-wd, -0.05]], pos = [0, 1].map(i => [v.x + (rest[i][0] * c + rest[i][1] * s) * S, v.z + (-rest[i][0] * s + rest[i][1] * c) * S]);
-    for (const i of [0, 1]) { let f = this.fw[i]; if (!f || hypot(f.x - v.x, f.z - v.z) > 1.2) f = this.fw[i] = { x: pos[i][0], z: pos[i][1], q: 1, a: yaw }; const d = hypot(pos[i][0] - f.x, pos[i][1] - f.z) + abs(wr(f.a - yaw)) * 0.25; if (f.q >= 1 && d > 0.2 && (!this.fw[1 - i] || this.fw[1 - i].q > 0.6)) { f.q = 0; f.sx = f.x; f.sz = f.z; f.sa = f.a; } let y = 0; if (f.q < 1) { f.q = min(1, f.q + dt / 0.2); const e = f.q * f.q * (3 - 2 * f.q); f.x = f.sx + (pos[i][0] - f.sx) * e; f.z = f.sz + (pos[i][1] - f.sz) * e; f.a = f.sa + wr(yaw - f.sa) * e; y = 0.09 * sin(PI * f.q); }
+    for (const i of [0, 1]) { let f = this.fw[i]; if (f && f.air) { f.air = false; f.q = 0; f.sx = f.x; f.sz = f.z; f.sa = f.a; } if (!f || hypot(f.x - v.x, f.z - v.z) > 1.2) f = this.fw[i] = { x: pos[i][0], z: pos[i][1], q: 1, a: yaw }; const d = hypot(pos[i][0] - f.x, pos[i][1] - f.z) + abs(wr(f.a - yaw)) * 0.25; if (f.q >= 1 && d > 0.2 && (!this.fw[1 - i] || this.fw[1 - i].q > 0.6)) { f.q = 0; f.sx = f.x; f.sz = f.z; f.sa = f.a; } let y = 0; if (f.q < 1) { f.q = min(1, f.q + dt / 0.2); const e = f.q * f.q * (3 - 2 * f.q); f.x = f.sx + (pos[i][0] - f.sx) * e; f.z = f.sz + (pos[i][1] - f.sz) * e; f.a = f.sa + wr(yaw - f.sa) * e; y = 0.09 * sin(PI * f.q); }
       const dx = (f.x - v.x) / S, dz = (f.z - v.z) / S, n = i ? 'r' : 'l'; T(n + 'x', dx * c - dz * s); T(n + 'z', dx * s + dz * c); T(n + 'y', y); T(n + 'w', wr(f.a - yaw)); T(n + 'p', y * 3); }
     if (v.ball >= 0 && !v.hold && !v.pose) { T('rx', -0.03); T('rz', 0.40); T('ry', 0.27); T('rp', -0.25); T('rw', 0); T('hx', 0.05); T('arx', -0.22); T('alx', 0.24); this.fw[1] = null; }
   }
@@ -126,13 +136,16 @@ export class Figure {
   }
   action(v, t) { // Einzelne Bewegungen mit Ausholen, Treffer und Nachschwung
     const T = v.t, dirA = wr(Math.atan2(v.dz, v.dx) - v.yaw), fx = -sin(dirA), fz = cos(dirA); // Richtung lokal: links positiv
-    if (v.st === ST.KICK) { const vol = v.lob >= 10 ? v.lob - 10 : 0, k = vol === 1 ? 'header' : vol === 2 ? 'bike' : vol === 3 ? 'volley' : v.kk === 4 ? 'flick' : v.kk === 3 ? 'push' : v.kk === 2 ? (v.lob ? 'chip' : 'pass') : v.lob ? 'chip' : 'shot'; sample(ACT[k], T, t); return { sig: 'k' + k, rate: 40 }; }
+    if (v.st === ST.KICK) { const vol = v.lob >= 10 ? v.lob - 10 : 0, k = vol === 1 ? 'header' : vol === 2 ? 'bike' : vol === 3 ? 'volley' : v.kk === 4 || v.kk === 5 ? 'flick' : v.kk === 3 || v.kk === 7 ? 'push' : v.kk === 2 || v.kk === 6 ? (v.lob ? 'chip' : 'pass') : v.lob ? 'chip' : 'shot'; sample(ACT[k], T, t);
+      if (!vol && v.y < 0.05) { const yw = PI / 2 - v.yaw, c = cos(yw), s = sin(yw), S = FIG * this.C.h * this.sc; if (!this.pl || this.pl.t > T) { const x = t[IX.lx], z = t[IX.lz] + 0.02; this.pl = { t: T, x: v.x + (x * c + z * s) * S + v.vx * 0.07, z: v.z + (-x * s + z * c) * S + v.vz * 0.07 }; } this.pl.t = T; const dx = (this.pl.x - v.x) / S, dz = (this.pl.z - v.z) / S, w = 1 - ss(0.13, 0.24, T); t[IX.lx] += (cl(dx * c - dz * s, -0.1, 0.4) - t[IX.lx]) * w; t[IX.lz] += (cl(dx * s + dz * c, -0.5, 0.55) - t[IX.lz]) * w; } // Standbein bleibt neben dem Ball stehen
+      return { sig: 'k' + k, rate: 40 }; }
+    this.pl = null;
     if (v.st === ST.TACKLE) { sample(ACT.tackle, T, t); return { sig: 'tk', rate: 34 }; }
     if (v.st === ST.SLIDE) { sample(ACT.slide, T, t); return { sig: 'sl', rate: 22 }; }
     if (v.st === ST.SHOVE) { sample(ACT.shove, T, t); return { sig: 'sh', rate: 34 }; }
     if (v.st === ST.DASH) { sample(ACT.dash, T, t); this.set('ts', this.tg[IX.ts] + fx * 0.3); return { sig: 'da', rate: 24 }; }
     if (v.st === ST.DIVE) { sample(ACT.dive, T, t); const k = t[IX.tf]; t[IX.tf] = fz * k; t[IX.ts] = fx * k; t[IX.nw] = -fx * 0.5; return { sig: 'dv', rate: 26 }; }
-    if (v.st === ST.SKILL) { const f = fz, n = f < -0.35 ? 'roulette' : abs(fx) > 0.45 ? 'stepover' : 'burst'; sample(ACT[n], T, t); if (n === 'stepover' && fx > 0) mirror(t); return { sig: 'sk' + n + (fx > 0), rate: 30 }; }
+    if (v.st === ST.SKILL) { const D = TRICKS[abs(v.sk || 1)] || TRICKS[1], n = ACT[D.id] ? D.id : 'uebersteiger'; sample(ACT[n], T, t); if (v.sk < 0) mirror(t); return { sig: 'sk' + v.sk, rate: 26 }; }
     if (v.st === ST.STUN) { sample(ACT.stun, min(T, 0.9), t); return { sig: 'st', rate: 24 }; }
     if (v.st === ST.DOWN) { const up = v.dur > 0 ? T - v.dur + 0.42 : -1; sample(up > 0 ? ACT.getup : ACT.fall, up > 0 ? up : T, t); const k = t[IX.tf]; t[IX.tf] = fz * k; t[IX.ts] = fx * k; return { sig: up > 0 ? 'gu' : 'dn', rate: up > 0 ? 14 : 24 }; }
     return null;

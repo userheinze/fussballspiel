@@ -1,6 +1,7 @@
 // Computergegner. Liefert pro Tick eine Eingabe wie ein menschlicher Spieler.
 import { B, ST, PH, ABILITIES } from './config.js';
 import { clamp, wrap, sgn, GRAV } from './sim.js';
+import { TK } from './tricks.js';
 const hyp = Math.hypot;
 
 const LEVEL = [
@@ -9,12 +10,18 @@ const LEVEL = [
   { react: 0.12, err: 0.035, tackle: 0.95, trick: 0.85, spd: 1, save: 0.85, range: 1.15 },
 ];
 
+// Bots drücken den Stick nicht ruckartig: Richtung läuft weich nach.
 export function botInput(sim, i, m) {
+  const o = think(sim, i, m), q = m.sm || (m.sm = [0, 0]), p = sim.players[i], hard = o.b & (B.TACKLE | B.SLIDE | B.DIVE) || o.k || p.gk ? 1 : 0.16; q[0] += (o.mx - q[0]) * hard; q[1] += (o.mz - q[1]) * hard; m.out = m.out || {}; const l = hyp(q[0], q[1]); return Object.assign(m.out, o, { mx: l < 0.05 ? 0 : q[0], mz: l < 0.05 ? 0 : q[1] });
+}
+function think(sim, i, m) {
   const p = sim.players[i], F = sim.F, L = LEVEL[sim.cfg.level] || LEVEL[1], s = sgn(p.team);
   const o = m.inp || (m.inp = { mx: 0, mz: 0, ay: p.yaw, ap: 0, b: 0 });
-  o.b = 0;
+  o.b = 0; o.k = 0; if (m.fool > 0) m.fool -= 1 / 60; if (m.run > 0) m.run -= 1 / 60;
   if (sim.phase === PH.COUNT || sim.phase === PH.END || p.pen > 0) { o.mx = o.mz = 0; o.ay = p.team ? Math.PI : 0; m.plan = null; if (sim.phase === PH.END && sim.tick % 170 === i * 9) o.b = B.EM1 << (i % 4); return o; }
   if (sim.phase === PH.GOAL) { m.plan = null; const won = 1 - sim.conceded === p.team; o.mx *= 0.9; o.mz *= 0.9; if (sim.pt > 0.4 && sim.pt < 0.45) o.b = won ? (B.EM1 << (i % 3 === 1 ? 2 : 0)) : B.EM4; return o; }
+
+  if (sim.cfg.train) { const h = sim.players.find(q => !q.bot) || p, a = Math.atan2(h.z - p.z, h.x - p.x); o.ay = a; const x = clamp(h.x + Math.cos(h.yaw) * 5, -F.L + 3, F.L - 3), z = clamp(h.z + Math.sin(h.yaw) * 5, -F.W + 2, F.W - 2); if (!m.tr || hyp(m.tr[0] - h.x, m.tr[1] - h.z) > 9) m.tr = [x, z]; const dx = m.tr[0] - p.x, dz = m.tr[1] - p.z, d = hyp(dx, dz); o.mx = d > 0.5 ? dx / d * 0.7 : 0; o.mz = d > 0.5 ? dz / d * 0.7 : 0; return o; }
 
   // Den wichtigsten Ball wählen: den eigenen, sonst den nächstgelegenen
   let b = sim.balls[p.ball >= 0 ? p.ball : 0];
@@ -43,7 +50,7 @@ export function botInput(sim, i, m) {
 
   // Wer ist am nächsten dran? Der jagt, der Rest verteilt sich.
   const eta = q => hyp(b.x + b.vx * 0.35 - q.x, b.z + b.vz * 0.35 - q.z);
-  const field = mates.filter(q => !q.kb), rank = field.filter(q => eta(q) < eta(p) - (m.chase ? 0.8 : 0)).length;
+  const field = mates.filter(q => !q.kb), rank = m.run > 0 && !owner ? 0 : field.filter(q => eta(q) < eta(p) - (m.chase ? 0.8 : 0)).length;
   m.chase = rank === 0;
   o.ay = Math.atan2(b.z - p.z, b.x - p.x); o.ap = 0;
   if (owner && owner.team === p.team) return support();
@@ -60,9 +67,10 @@ export function botInput(sim, i, m) {
     const d = hyp(owner.x - p.x, owner.z - p.z), gx = -s * F.L, ux = gx - owner.x, uz = -owner.z, ul = hyp(ux, uz) || 1;
     const lead = clamp(d / 10, 0, 0.6);
     go(owner.x + owner.vx * lead + ux / ul * 0.7, owner.z + owner.vz * lead + uz / ul * 0.7, d > 2, 0.1);
+    if (m.fool > 0) { const l = d || 1, sx = -(owner.z - p.z) / l * m.foolS, sz = (owner.x - p.x) / l * m.foolS; o.mx = sx * 0.8; o.mz = sz * 0.8; o.b &= ~B.SPRINT; return o; } // auf die Finte reingefallen
     if (d < 1.7 && m.think <= 0 && !owner.hold) {
       m.think = L.react + 0.6 + Math.random() * 0.9;
-      const bait = owner.st === ST.SKILL;
+      const bait = owner.st === ST.SKILL || m.fool > 0;
       if (Math.random() < L.tackle && !(bait && sim.cfg.level === 2)) { o.b |= B.TACKLE; o.mx = (owner.x + owner.vx * 0.1 - p.x) / d; o.mz = (owner.z + owner.vz * 0.1 - p.z) / d; if (hyp(p.vx, p.vz) > 7 && Math.random() < 0.7) o.b &= ~B.TACKLE; }
     }
     if (d < 5 && sim.mode.abil && Math.random() < 0.012) o.b |= B.ABIL;
@@ -127,7 +135,7 @@ export function botInput(sim, i, m) {
       if (t && ((press && t.v > 4) || (t.v > 9 && Math.random() < 0.3) || (s * p.x < -F.L * 0.55 && t.v > 5 && Math.random() < 0.4))) { passTo(t.q, lane(t.q.x, t.q.z) < 0.9); return o; }
       if (press && Math.random() < L.trick) {
         const a = Math.atan2(near.z - p.z, near.x - p.x), d = Math.random() < 0.5 ? 1 : -1, c = a + d * 1.35;
-        o.mx = Math.cos(c); o.mz = Math.sin(c); if (Math.random() < 0.8) o.b |= B.DIVE; else { o.mx = s; o.mz = 0; o.b |= B.MOD | B.PUSH; } return o;
+        o.mx = Math.cos(c); o.mz = Math.sin(c); const L2 = ['uebersteiger', 'finte', 'croqueta', 'roller', 'elastico', 'roulette', 'spin', 'schussfinte'], sd = -Math.sin(p.yaw) * o.mx + Math.cos(p.yaw) * o.mz > 0 ? 1 : -1; o.k = Math.random() < 0.88 ? TK[L2[Math.floor(Math.random() * L2.length)]] * sd : Math.random() < 0.5 ? TK.regenbogen : TK.tunnel; return o;
       }
       if (sim.mode.abil && Math.random() < 0.25) { const a = ABILITIES[sim.mode.chaos ? Math.max(0, p.box - 1) : p.abil].id; if (a === 'feuer' ? dg < range * 1.3 : a !== 'mauer' || press) o.b |= B.ABIL; }
       if (!press && nd > 7 && dg > 13 && Math.random() < 0.12) { o.mx = s; o.mz = 0; o.b |= B.PUSH; return o; }

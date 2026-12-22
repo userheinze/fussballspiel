@@ -13,6 +13,7 @@ export const price = l => [80, 140, 220, 320, 450][l] || 0;
 export function buyLook(id, s) { const c = SKINS[s].cost; if (owns(id, s) || P.coins < c) return false; P.coins -= c; (P.looks[id] = P.looks[id] || []).push(s); P.on[id] = s; save(); return true; }
 export function wear(id, s) { if (owns(id, s)) { P.on[id] = s; save(); } }
 export function buyUp(id, k) { const l = level(id, k), c = price(l); if (l >= MAXUP || P.coins < c) return false; P.coins -= c; (P.up[id] = P.up[id] || {})[k] = l + 1; save(); return true; }
+export function learn(id) { const L = P.school = P.school || []; if (L.includes(id)) return false; L.push(id); P.coins += 5; save(); return true; } // Trickschule
 // Verdienst nach dem Abpfiff. Kurze Partien geben anteilig weniger.
 export function earn(s, res, minutes) {
   const k = Math.min(1, minutes / 3), L = [['Mitgespielt', 20], [res > 0 ? 'Sieg' : res === 0 ? 'Unentschieden' : 'Niederlage', res > 0 ? 60 : res === 0 ? 30 : 10], [s.goals + ' ' + (s.goals === 1 ? 'Tor' : 'Tore'), Math.min(12, s.goals) * 12], [s.assists + ' ' + (s.assists === 1 ? 'Vorlage' : 'Vorlagen'), Math.min(12, s.assists) * 9], [s.saves + ' ' + (s.saves === 1 ? 'Parade' : 'Paraden'), Math.min(15, s.saves) * 6], [s.steals + ' Ballgewinne', Math.min(15, s.steals) * 3], ['Stil', Math.min(40, s.style)]].map(([t, v]) => [t, Math.round(v * k)]).filter(e => e[1] > 0);

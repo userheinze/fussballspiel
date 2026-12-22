@@ -11,6 +11,9 @@ Straßenfußball im Browser, allein gegen Bots oder mit Freunden über einen Lin
 - Tackling, Grätschen, Rempler, Tricks, Volleys, Fallrückzieher, Effet, Bandenspiel, Torwart
 - Sechs Modi, darunter Superkräfte, Chaos und Bombenball
 - 1 gegen 1 bis 5 gegen 5, auch ungleiche Teams, Bots füllen auf
+- Steuerung nach dem Vorbild klassischer Fußballspiele: Schuss, Kurzpass, Flanke, Steilpass, gezirkelt, Heber, Stellen, Zugriff, Grätsche
+- 15 Tricks über den rechten Stick oder Leertaste + W A S D, dazu eine Trickschule zum Üben
+- Verfolger-, Fernseh- und Egokamera
 - Maus und Tastatur oder Controller (PlayStation, Xbox)
 - Münzen für Siege, Tore, Vorlagen und Paraden, damit Looks und Training kaufen (gespeichert im Browser)
 

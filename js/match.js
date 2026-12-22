@@ -1,6 +1,6 @@
 // Eine laufende Partie. Als Host/lokal rechnet hier die Simulation, als Mitspieler wird vorhergesagt und geglättet.
 import { TICK, SIZES, PH, CHAOS } from './config.js';
-import { Sim, stepPlayer, stepBall, dribblePos, wrap, clamp } from './sim.js';
+import { Sim, stepPlayer, stepBall, dribble, wrap, clamp } from './sim.js';
 import { encode, decode, quant, encodeInputs } from './net.js';
 const MS = TICK * 1000;
 const POS = p => ({ x: p.x, y: p.y, z: p.z, yaw: p.yaw });
@@ -18,10 +18,10 @@ export class Match {
   save() { this.pP = this.sim.players.map(POS); this.pB = this.sim.balls.map(POS); }
   flush() { const e = this.sim.events; if (!e.length) return; this.events.push(...e); if (this.outEv) this.outEv(e.map(q => ({ ...q }))); e.length = 0; }
   feed(i, list) { let r = this.remote.get(i); if (!r) this.remote.set(i, r = { q: [], ack: 0, last: 0 }); for (const n of list) if (n.seq > r.last) { r.q.push(n); r.last = n.seq; } if (r.q.length > 30) r.q.splice(0, r.q.length - 30); }
-  resetRemote(i) { this.remote.delete(i); this.sim.inputs[i] = { mx: 0, mz: 0, ay: this.sim.players[i].yaw, ap: 0, b: 0 }; }
+  resetRemote(i) { this.remote.delete(i); this.sim.inputs[i] = { mx: 0, mz: 0, ay: this.sim.players[i].yaw, ap: 0, b: 0, k: 0 }; }
   tickHost(inp) {
     const s = this.sim; if (this.me >= 0 && inp) s.inputs[this.me] = inp;
-    for (const [i, r] of this.remote) { if (!r.q.length) { r.dry = (r.dry || 0) + 1; if (r.dry > 40) { const c = s.inputs[i]; s.inputs[i] = { ...c, mx: 0, mz: 0, b: 0 }; } continue; } r.dry = 0; let n = r.q.shift(); while (r.q.length > 5) { const m = r.q.shift(); m.b |= n.b & ~s.inputs[i].b; n = m; } s.inputs[i] = n; r.ack = n.seq; }
+    for (const [i, r] of this.remote) { if (!r.q.length) { r.dry = (r.dry || 0) + 1; s.inputs[i].k = 0; if (r.dry > 40) { const c = s.inputs[i]; s.inputs[i] = { ...c, mx: 0, mz: 0, b: 0, k: 0 }; } continue; } r.dry = 0; let n = r.q.shift(); while (r.q.length > 5) { const m = r.q.shift(); m.b |= n.b & ~s.inputs[i].b; m.k = m.k || n.k; n = m; } s.inputs[i] = n; r.ack = n.seq; }
     this.save(); s.step(); this.flush();
     if (this.out && ++this.sent % 2 === 0) { const b = encode(s); this.out(b, i => (this.remote.get(i) || { ack: 0 }).ack); }
   }
@@ -46,7 +46,7 @@ export class Match {
   tickClient(inp) {
     if (!this.snap) return; const i = quant(inp); i.seq = ++this.seq; this.pend.push(i); const paused = this.snap.paused;
     if (this.me >= 0 && this.pred) { this.pPrev = POS(this.pred); if (!paused) stepPlayer(this.pred, i, TICK, this.env); if (this.seq % 2 === 0 && this.out) this.out(encodeInputs(this.pend.slice(-4))); }
-    for (const c of this.balls) { if (!c.q) continue; c.prev = POS(c.q); if (paused) continue; if (c.mode === 0 && c.b.wait <= 0) stepBall(c.q, TICK, this.env); else if (c.mode === 1) { const [x, y, z] = dribblePos(this.pred, c.q.r), f = TICK * 24; c.q.x += (x - c.q.x) * f; c.q.y += (y - c.q.y) * f; c.q.z += (z - c.q.z) * f; } }
+    for (const c of this.balls) { if (!c.q) continue; c.prev = POS(c.q); if (paused) continue; if (c.mode === 0 && c.b.wait <= 0) stepBall(c.q, TICK, this.env); else if (c.mode === 1) { dribble(c.q, this.pred, TICK); } }
   }
   hold(ms) { this.last += ms; } // kurzer Stillstand beim Treffer, nur in lokalen Partien
   // ---------- pro Bild ----------

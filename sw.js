@@ -1,5 +1,5 @@
 // Erst Netz, dann Zwischenspeicher: Updates kommen sofort an, offline läuft die letzte Version gegen Bots.
-const C = 'bolzwerk-2';
+const C = 'bolzwerk-3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('bolzwerk-') && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

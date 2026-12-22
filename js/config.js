@@ -1,6 +1,6 @@
 // Gemeinsame Konstanten: Spielfelder, Modi, Fähigkeiten, Köpfe, Tasten.
 import { CAST, IDS } from './cast.js';
-export const VERSION = '2.0.2';
+export const VERSION = '2.1.0';
 export const TICK = 1 / 60;
 
 // Halbe Länge L (x), halbe Breite W (z), halbe Torbreite gw, Torhöhe gh, Strafraumtiefe box, Eckradius R
@@ -61,6 +61,7 @@ export const BOTNAMES = ['Dieter', 'Uschi', 'Knut', 'Gerda', 'Horst', 'Moni', 'D
 export const B = {
   SHOOT: 1, PASS: 2, MOD: 4, SPRINT: 8, STANCE: 16, PUSH: 32, TACKLE: 64, DIVE: 128,
   ABIL: 256, CALL: 512, EFFORT: 1024, ASSIST: 2048, EM1: 4096, EM2: 8192, EM3: 16384, EM4: 32768,
+  LOB: 1 << 16, THRU: 1 << 17, FIN: 1 << 18, SLIDE: 1 << 19, STICK: 1 << 20, // STICK: Zielen mit dem linken Stick
 };
 
 export const EMOTES = ['Tanzen', 'Meckern', 'Muskeln', 'Heulen'];
