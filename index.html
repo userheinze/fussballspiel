@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOLZWERK</title>
+<meta name="description" content="Straßenfußball im Browser. Raum aufmachen, Link schicken, bolzen.">
+<meta name="theme-color" content="#1f1a3d">
+<meta property="og:title" content="BOLZWERK">
+<meta property="og:description" content="Straßenfußball im Browser. Link öffnen, Namen eingeben, bolzen.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="tags"></div>
+  <div id="cross"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="22"/><circle class="fg" cx="40" cy="40" r="22"/><circle class="dot" cx="40" cy="40" r="2.6"/></svg></div>
+  <div id="board"><b class="t0"></b><div class="mid"><span id="clock"></span><small id="sub"></small></div><b class="t1"></b></div>
+  <div id="event"></div>
+  <div id="feed"></div>
+  <div id="splash"></div>
+  <div id="banner"></div>
+  <div id="combo"></div>
+  <div id="ballarrow"><i></i></div>
+  <canvas id="map" width="220" height="150"></canvas>
+  <div id="stam"><i></i><em></em></div>
+  <div id="abil"><div class="ic"></div><span></span><kbd></kbd></div>
+  <div id="net"></div>
+  <div id="tip"></div>
+  <div id="click">Klick ins Bild zum Spielen</div>
+  <div id="rep">WIEDERHOLUNG</div>
+</div>
+<div id="ui"></div>
+<div id="bubble" hidden></div>
+<div id="toast"></div>
+<noscript>BOLZWERK braucht JavaScript.</noscript>
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
